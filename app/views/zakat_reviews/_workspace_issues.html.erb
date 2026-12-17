@@ -1,0 +1,25 @@
+<%= render DS::Card.new(class: "gap-3 min-w-0 lg:col-start-3 lg:row-start-1", aria: { labelledby: "zakat-workspace-issues-heading" }) do %>
+  <%= render "section_heading", title: t("zakat.review_workspace.missing"), icon_name: "list-checks", id: "zakat-workspace-issues-heading" %>
+  <% if workspace.issues.empty? %>
+    <p class="text-sm text-secondary"><%= t(workspace.complete? ? "zakat.review_workspace.no_issues" : "zakat.review_workspace.no_evidence") %></p>
+  <% else %>
+    <ul class="divide-y divide-subdued">
+      <% workspace.issues.each do |issue| %>
+        <li class="space-y-2 py-3">
+          <% if issue.name %>
+            <p class="font-semibold text-primary"><bdi><%= issue.name %></bdi></p>
+          <% end %>
+          <p class="text-sm text-secondary">
+            <%= t("zakat.review_workspace.issues.#{issue.key}", account: issue.name,
+              default: [:"zakat.issues.#{issue.key}", :"zakat.review_workspace.needs_evidence"]) %>
+          </p>
+          <% if issue.amount %>
+            <bdi class="privacy-sensitive text-sm font-semibold"><%= zakat_money(issue.amount, issue.currency) %></bdi>
+          <% end %>
+          <%= render DS::Link.new(text: t("zakat.review_workspace.resolve"), variant: :ghost, icon: "arrow-up-right",
+            href: "##{issue.target}", data: { action: "zakat-workspace#openEditor" }) %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

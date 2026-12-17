@@ -47,6 +47,12 @@
     <% end %>
   </div>
 <% end %>
+<% if preview_features_enabled? && !Current.user.guest? %>
+  <%= settings_section title: t("zakat.title") do %>
+    <%= render DS::Link.new(text: t("zakat.review_workspace.price_preferences"), icon: "coins", variant: :secondary,
+      href: new_zakat_review_path(locale: locale_from_param, pricing: "1")) %>
+  <% end %>
+<% end %>
 <% if Current.user.admin? && preview_features_enabled? %>
   <%= settings_section title: t(".transactions_title"), subtitle: t(".transactions_subtitle") do %>
     <div>

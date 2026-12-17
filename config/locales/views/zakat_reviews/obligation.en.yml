@@ -1,0 +1,27 @@
+en:
+  zakat:
+    obligation:
+      title: Zakat obligation breakdown
+      states:
+        verified: Estimated Zakat
+        provisional: Provisional estimate
+        partial: Supported subtotal for reviewed wealth
+        unavailable: More information is needed before the obligation can be shown.
+      categories:
+        cash: Cash and savings
+        rent: Rental income held in cash
+        trade: Trade inventory and eligible receivables
+        gold: Gold
+        silver: Silver
+      eligible: Eligible wealth
+      before_payments: The breakdown shows the obligation before recorded payments.
+      asset_mature: "%{amount} with completed Hawl"
+      rate: Applied rate
+      excluded: Excluded assets
+      pending: Hawl incomplete
+      unresolved: Unresolved information
+      reason:
+        pooled: Eligible cash, rental income, gold, and trade wealth share the gold Nisab. The rate applies to wealth whose Hawl is complete.
+        silver: Silver has its own Nisab. The rate applies to eligible silver whose Hawl is complete.
+        below: The applicable Nisab was not met, so this category contributes zero.
+        hawl: This category has no confirmed wealth with a completed Hawl.

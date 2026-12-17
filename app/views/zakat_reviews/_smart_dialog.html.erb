@@ -1,0 +1,8 @@
+<%= render DS::Dialog.new(frame: "zakat-wizard", width: "md", content_class: "zakat-smart-panel",
+  data: { controller: "zakat-smart-dialog", action: "DS--dialog:before-close->zakat-smart-dialog#allowClose cancel->zakat-smart-dialog#allowClose close->zakat-smart-dialog#clear",
+    zakat_smart_dialog_discard_value: t("zakat.smart.discard") }) do |dialog| %>
+  <% dialog.with_header(title: t("zakat.smart.title")) %>
+  <% dialog.with_body do %>
+    <%= render "zakat_reviews/smart_workspace" %>
+  <% end %>
+<% end %>

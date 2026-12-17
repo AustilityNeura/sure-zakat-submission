@@ -1,0 +1,75 @@
+<%# locals: (breakdown:, state:, issues:, payments_recorded:) %>
+<div class="space-y-4">
+  <div class="rounded-lg bg-surface-inset p-4">
+    <p class="text-sm text-secondary"><%= t("zakat.obligation.states.#{state}") %></p>
+    <% if breakdown.total %>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-primary privacy-sensitive"><bdi><%= zakat_money(breakdown.total, breakdown.currency) %></bdi></p>
+    <% end %>
+    <% if payments_recorded %><p class="mt-1 text-sm text-secondary"><%= t("zakat.obligation.before_payments") %></p><% end %>
+  </div>
+  <% breakdown.categories.each do |category| %>
+    <% title = t("zakat.obligation.categories.#{category.key}", default: t("zakat.sections.#{category.key}")) %>
+    <%= render DS::Disclosure.new(variant: :bare, class: "zakat-disclosure border-b border-subdued", summary_class: "block cursor-pointer list-none rounded-lg p-2 focus-ring hover:bg-surface-inset") do |details| %>
+      <% details.with_summary_content do %>
+        <span class="flex items-center justify-between gap-2 text-sm">
+          <span class="font-semibold text-primary"><%= title %></span>
+          <span class="flex shrink-0 items-center gap-2 tabular-nums text-secondary">
+            <bdi class="font-semibold text-primary privacy-sensitive"><%= zakat_money(category.due, breakdown.currency) %></bdi>
+            <bdi class="privacy-sensitive"><%= number_to_percentage(category.percent, precision: 0) %></bdi>
+            <%= icon "chevron-down", size: "sm", class: "[details[open]_&]:rotate-180 motion-safe:transition-transform" %>
+          </span>
+        </span>
+        <span class="mt-2 block privacy-sensitive">
+          <%= render "zakat_reviews/progress_bar", percentage: category.percent, tone: "obligation-#{category.key}", label: title %>
+        </span>
+      <% end %>
+      <div class="mb-3 mt-1 space-y-2 rounded-lg bg-surface-inset p-3 text-sm">
+        <dl class="space-y-1">
+          <%= render DS::DetailRow.new(label: t("zakat.obligation.eligible"), value: zakat_money(category.eligible, breakdown.currency), value_class: "privacy-sensitive") %>
+          <%= render DS::DetailRow.new(label: t("zakat.review_workspace.metrics.mature"), value: zakat_money(category.mature, breakdown.currency), value_class: "privacy-sensitive") %>
+          <% if category.rate %>
+            <%= render DS::DetailRow.new(label: t("zakat.obligation.rate"), value: number_to_percentage(category.rate * 100, precision: 1)) %>
+          <% end %>
+        </dl>
+        <% reason = if category.mature.positive? && !category.rate
+          "below"
+        elsif category.eligible.positive? && category.mature.zero?
+          "hawl"
+        else
+          category.key == "silver" ? "silver" : "pooled"
+        end %>
+        <p class="text-secondary"><%= t("zakat.obligation.reason.#{reason}") %></p>
+        <% if category.assets.any? %>
+          <ul class="divide-y divide-subdued">
+            <% category.assets.each do |asset| %>
+              <li class="flex flex-wrap items-baseline justify-between gap-2 py-1.5">
+                <bdi><%= asset.name.presence || t("zakat.sections.#{asset.metal}") %></bdi>
+                <% if asset.eligible %>
+                  <span class="text-secondary privacy-sensitive">
+                    <bdi><%= zakat_money(asset.eligible, breakdown.currency) %></bdi>
+                    <% if asset.mature != asset.eligible %>
+                      · <%= t("zakat.obligation.asset_mature", amount: zakat_money(asset.mature, breakdown.currency)) %>
+                    <% end %>
+                  </span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+  <% { excluded: breakdown.excluded, pending: breakdown.pending, unresolved: breakdown.unresolved }.each do |kind, names| %>
+    <% next if names.empty? && !(kind == :unresolved && issues.any?) %>
+    <%= render DS::Disclosure.new(title: t("zakat.obligation.#{kind}"), class: "zakat-disclosure") do %>
+      <ul class="space-y-1 text-sm text-secondary">
+        <% names.each do |name| %><li><bdi><%= name.is_a?(Symbol) ? t("zakat.sections.#{name}") : name %></bdi></li><% end %>
+        <% if kind == :unresolved %>
+          <% issues.each do |key, name| %>
+            <li><%= t("zakat.review_workspace.issues.#{key}", account: name, default: [:"zakat.issues.#{key}", :"zakat.review_workspace.needs_evidence"]) %></li>
+          <% end %>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,15 @@
+<%# locals: (report:, total:, currency:, state:, suffix:, excluded: [], unresolved: [], issues: [], payments_recorded: false) %>
+<% breakdown = ZakatReview::ObligationBreakdown.new(report: report, total: total, currency: currency, excluded: excluded, unresolved: unresolved) %>
+<% dialog_id = "zakat-obligation-#{suffix}" %>
+<div data-controller="zakat-breakdown">
+  <%= render DS::Button.new(text: t("zakat.obligation.title"), type: :button, icon: "chart-bar", variant: :secondary,
+    aria: { haspopup: "dialog", controls: dialog_id },
+    data: { action: "zakat-breakdown#open", zakat_breakdown_target: "trigger" }) %>
+  <%= render DS::Dialog.new(id: dialog_id, auto_open: false, disable_frame: true, width: :lg, content_class: "zakat-smart-panel",
+    data: { zakat_breakdown_target: "dialog", action: "keydown->zakat-breakdown#keepEscapeLocal close->zakat-breakdown#closed" }) do |dialog| %>
+    <% dialog.with_header(title: t("zakat.obligation.title")) %>
+    <% dialog.with_body do %>
+      <%= render "zakat_reviews/obligation_breakdown", breakdown: breakdown, state: state, issues: issues, payments_recorded: payments_recorded %>
+    <% end %>
+  <% end %>
+</div>

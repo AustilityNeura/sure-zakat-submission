@@ -11,6 +11,10 @@
   <% end %>
   <% menu.with_item(variant: "link", text: t(".sharing"), href: account_sharing_path(account), icon: "users", data: { turbo_frame: :modal }) %>
   <% menu.with_item(variant: "link", text: t(".statements"), href: account_path(account, tab: "statements"), icon: "archive") %>
+  <% if preview_features_enabled? && !Current.user.guest? %>
+    <% menu.with_item(variant: "link", text: t("zakat.review_workspace.account_settings"), icon: "calculator",
+      href: new_zakat_review_path(locale: locale_from_param, review_account: account.id, anchor: "zakat-account-#{account.id}")) %>
+  <% end %>
 
   <% if bulk_reconciliation %>
     <% menu.with_item(variant: "divider") %>

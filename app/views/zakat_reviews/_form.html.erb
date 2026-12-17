@@ -1,12 +1,12 @@
 <% selections = @answers.fetch("accounts", {}) %>
 <% lots = Array(@answers["metal_lots"]) %>
 <% prices_url = metal_quotes_zakat_reviews_path(locale: locale_from_param, market: @market, date: @date.iso8601) %>
-<section id="zakat-review-form" class="mx-auto w-full min-w-0 max-w-screen-2xl space-y-4 pb-10" data-controller="zakat-reveal">
+<section id="zakat-review-form" class="zakat-workspace mx-auto w-full min-w-0 max-w-screen-2xl space-y-4 pb-10" data-controller="zakat-reveal">
   <%= styled_form_with url: zakat_reviews_path(locale: locale_from_param), scope: :review, skip_default_ids: false,
     data: {
       controller: "zakat-wizard zakat-quotes",
       action: "submit->zakat-wizard#submit input->zakat-wizard#answerChanged change->zakat-wizard#answerChanged",
-      zakat_wizard_initial_value: (@report ? "review" : "date"),
+      zakat_wizard_initial_value: (@report ? "review" : @initial_step || "date"),
       zakat_wizard_date_help_value: t("zakat.journey.pick_date"),
       zakat_wizard_asset_help_value: t("zakat.journey.pick_asset"),
       zakat_wizard_asset_choices_url_value: asset_choices_zakat_reviews_path(locale: locale_from_param),

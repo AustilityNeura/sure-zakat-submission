@@ -1,2 +1,2 @@
 <%= render "workspace" %>
-<%= render "form" %>
+<%= render(@smart_mode && @workspace&.report ? "smart_dialog" : (@workspace_mode ? "review_workspace" : "form")) %>

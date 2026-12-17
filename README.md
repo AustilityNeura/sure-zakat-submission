@@ -29,6 +29,95 @@ involved: [Discord](https://discord.gg/36ZGBsxYEK) • [Website](https://sure.am
 > This repository is a community fork of the now-abandoned Maybe Finance project. <br />
 > Learn more in their [final release](https://github.com/maybe-finance/maybe/releases/tag/v0.6.0) doc.
 
+## Hackathon submission notes
+
+### Faster local testing for Zakat and Sure
+
+The hackathon team needed a way to test Zakat inside Sure and see edits while
+the app was running. We found two problems in the local workflow.
+
+- **Live edits depended on how Sure was started.** The hosting Compose file
+  uses a prebuilt release image. The editable preview now has its own Compose
+  configuration that starts Rails, PostgreSQL, Redis, Sidekiq, and Vite. Docker
+  Compose Watch copies source edits into the Linux container. Vite updates the
+  CSS or refreshes the page through the same localhost URL and handles browser
+  reloads on its own. The PowerShell launcher also finds per-user Docker Desktop
+  installs in terminals opened before Docker was installed.
+- **Background-worker checks added work to page requests.** In self-hosted
+  mode, Rails opened a fresh Redis connection to check availability on each
+  page request. For super admins, the shared layout also fetched
+  Sidekiq health details repeatedly because the default development cache
+  discards entries between requests. The local preview now keeps these results
+  briefly in memory. The Redis error page still checks connectivity directly,
+  so it can detect recovery right away. These cache settings apply only to the
+  local preview.
+
+With Docker Desktop running, start the preview from PowerShell:
+
+```powershell
+.\bin\dev-local.ps1 -Prepare
+```
+
+The `-Prepare` flag sets up the local database on the first run. Open
+[Sure on localhost](http://localhost:5173). Use `.\bin\dev-local.ps1` for later
+runs. In **Settings → Preferences**, enable **Preview Features** to
+show Zakat in the sidebar. See the [local development guide](docs/llm-guides/development.md#local-preview-on-windows)
+for setup details.
+
+**What we verified.** We started the full local stack, checked the Zakat route
+and database table, and confirmed that a temporary template edit reached Rails
+and triggered a browser reload. On the successful run, the reload signal took
+about 0.9 seconds and Rails served the updated HTML in about 1.4 seconds. Warm
+responses for the public Privacy and Terms pages took 20–30 ms in a small
+sample. One earlier request stalled during the edit check. These timings cover
+local checks on one machine. Signed-in navigation and a controlled comparison
+against the hackathon setup still need benchmarking.
+
+### Individual submission · A clearer Zakat review
+
+This pass makes it easier to see what Sure calculated and what still needs a
+decision. The Zakat dashboard shows the current Nisab, estimated obligation,
+and searchable Hawl details. The dashboard and wizard result open the same
+expandable obligation breakdown. It shows each category's share of the
+estimate, the eligible wealth behind it, and the evidence still missing.
+
+**Calculate my Zakat** opens a modal over the dashboard. Sure finds the accounts
+and assets available on the chosen assessment date, reuses saved facts, and
+asks about one unresolved issue at a time. An estimate with missing evidence
+shows a supported subtotal when available and can be saved as a draft.
+
+Property, vehicle, and other asset forms can save a private Zakat purpose with
+an effective date. For physical gold or silver, register the holding as an
+**Other Asset** and record its metal details under **Zakat purpose**. Sure uses
+the details applicable on the assessment date and counts a linked holding
+once. Precious-metal investments still need confirmation of how they are held.
+Choose **Add unregistered gold or silver** for additional physical holdings.
+
+The modal and breakdown read the existing Rails Zakat report, which uses Sure's
+dated ledger, asset valuations, exchange rates, and ownership evidence.
+PostgreSQL stores private review snapshots and payment history. Hotwire and
+Sure's dialog and disclosure components carry the same experience into English,
+Arabic RTL, and dark mode. The advanced workspace remains available for detailed
+evidence. See the [Zakat guide](docs/zakat.md) for the calculation method.
+
+**Verification.** Before the obligation breakdown was added, 104 focused tests
+passed with 818 assertions, and the wizard was checked in English on desktop and
+in Arabic RTL on mobile. The final submission was pushed without running tests.
+
+<div dir="rtl" lang="ar">
+
+### التسليم الفردي · تجربة أوضح لمراجعة الزكاة
+
+الهدف من هذه النسخة أن يَعرف المستخدم كيف وصل شور إلى تقدير الزكاة، وما المعلومات التي تحتاج إلى تأكيد. تعرض لوحة الزكاة النصاب الحالي وتقدير المبلغ المستحق وسجل الحول القابل للبحث. ويمكن فتح نافذة تفصيل الزكاة من اللوحة ومن نتيجة المراجعة لعرض مساهمة كل فئة ونسبتها من الإجمالي، ثم توسيعها للاطّلاع على الأصول الداخلة في الحساب وطريقة احتسابها.
+
+يفتح زر **احسب زكاتي** نافذة تستفيد من الأصول والأرصدة المتاحة في تاريخ التقييم، وتطلب فقط المعلومات الناقصة. ويمكن حفظ غرض العقار أو السيارة أو الأصل الآخر مع تاريخ سريانه. يسترجع شور بيانات الذهب والفضة المسجّلين، وتبقى إضافة المقتنيات غير المسجّلة اختيارية. تظهر المبالغ المدعومة كتقدير جزئي عند نقص الأدلة، ويمكن حفظ مسودة للمتابعة.
+
+تعتمد الواجهة على تقرير الزكاة الحالي في Rails وعلى سجلات الأرصدة والأسعار والملكية المؤرّخة. تُحفظ المراجعات والدفعات بصورة خاصة في PostgreSQL، وتستخدم الواجهة Hotwire ومكوّنات شور الحالية. تتوفر التجربة بالعربية من اليمين إلى اليسار وبالإنجليزية، مع دعم الوضع الداكن. تظل المراجعة المتقدمة متاحة لإدخال الأدلة التفصيلية.
+
+**التحقق.** قبل إضافة نافذة تفصيل الزكاة، نجح ١٠٤ اختبارات محددة، وجُرّبت النافذة بالإنجليزية على الكمبيوتر وبالعربية على الهاتف. رُفعت النسخة النهائية دون تشغيل اختبارات إضافية.
+
+</div>
+
 ## Backstory
 
 The [Maybe Finance](https://github.com/maybe-finance/maybe) (archived/abandoned repo) team spent most of 2021–2022 building a full-featured personal finance and wealth management app. It even included an “Ask an Advisor” feature that connected users with a real CFP/CFA — all included with your subscription.

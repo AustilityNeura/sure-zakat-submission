@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3172,6 +3172,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.index ["status"], name: "index_wise_items_on_status"
   end
 
+  create_table "zakat_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.decimal "amount", precision: 24, scale: 8, null: false
+    t.date "assessment_date", null: false
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.date "paid_on", null: false
+    t.uuid "request_id", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "user_id", null: false
+    t.index ["user_id", "assessment_date", "currency"], name: "index_zakat_payments_on_user_date_and_currency"
+    t.index ["user_id", "request_id"], name: "index_zakat_payments_on_user_id_and_request_id", unique: true
+    t.check_constraint "amount > 0::numeric", name: "chk_zakat_payments_amount_positive"
+  end
+
   create_table "zakat_reviews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.jsonb "answers", null: false
     t.date "assessment_date", null: false
@@ -3397,5 +3411,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
+  add_foreign_key "zakat_payments", "users", on_delete: :cascade
   add_foreign_key "zakat_reviews", "users", on_delete: :cascade
 end

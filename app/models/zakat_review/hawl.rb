@@ -45,6 +45,17 @@ class ZakatReview::Hawl
       last_below: @last_below, calendar_confirmed: @evidence.calendar_confirmed)
   end
 
+  def documented_spending(reference)
+    @documented_spending ||= references.values.flatten.each_with_object({}) do |event, by_source|
+      next if @pairs.key?(event.id) || event.kind == :transfer
+
+      @spending_sources.fetch(event.id, []).each do |source, amount|
+        (by_source[source] ||= []) << [ event, amount ]
+      end
+    end
+    @documented_spending.fetch(reference, [])
+  end
+
   private
     def read_corrections
       @acquisition_dates, @spending_sources, @income_treatments = {}, {}, {}

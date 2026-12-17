@@ -1,0 +1,7 @@
+<% if percentage %>
+  <progress class="zakat-progress w-full" data-tone="<%= tone %>" value="<%= percentage %>" max="100"
+    aria-label="<%= label %>"></progress>
+<% else %>
+  <span aria-hidden="true" class="<%= class_names("block h-2 w-full rounded-full bg-surface-inset",
+    "border border-dashed border-secondary" => tone == :warning) %>"></span>
+<% end %>

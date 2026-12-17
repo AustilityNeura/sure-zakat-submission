@@ -14,36 +14,46 @@ class PropertiesController < ApplicationController
   def create
     return create_via_avm_provider if params[:avm_provider].present?
 
-    @account = Current.family.accounts.create!(
-      property_params.merge(
-        balance: 0,
-        status: "draft",
-        owner: Current.user,
-        currency: property_params[:currency].presence || Current.family.currency
+    Account.transaction do
+      @account = Current.family.accounts.create!(
+        property_params.merge(
+          balance: 0,
+          status: "draft",
+          owner: Current.user,
+          currency: property_params[:currency].presence || Current.family.currency
+        )
       )
-    )
-    # Details typed into the manual wizard are user-set, so a later AVM link
-    # sends the user's area rather than deferring to the provider's record.
-    @account.accountable.lock_saved_attributes!
-    @account.auto_share_with_family! if Current.family.share_all_by_default?
+      save_zakat_classification!
+      # Keep user-entered detail when an AVM is linked later.
+      @account.accountable.lock_saved_attributes!
+      @account.auto_share_with_family! if Current.family.share_all_by_default?
+    end
 
     redirect_to balances_property_path(@account)
+  rescue ActiveRecord::RecordInvalid => error
+    @account = error.record if error.record.is_a?(Account)
+    @account ||= Current.family.accounts.build(property_params)
+    @error_message = error.record.errors.full_messages.to_sentence
+    @avm_providers = configured_avm_providers
+    render :new, status: :unprocessable_entity
   end
 
   def update
-    if @account.update(property_params)
+    Account.transaction do
+      @account.update!(property_params)
+      save_zakat_classification!
       @account.accountable.lock_saved_attributes!
-      @success_message = "Property details updated successfully."
-
-      if @account.active?
-        render :edit
-      else
-        redirect_to balances_property_path(@account)
-      end
-    else
-      @error_message = "Unable to update property details."
-      render :edit, status: :unprocessable_entity
     end
+    @success_message = "Property details updated successfully."
+
+    if @account.active?
+      render :edit
+    else
+      redirect_to balances_property_path(@account)
+    end
+  rescue ActiveRecord::RecordInvalid => error
+    @error_message = error.record.errors.full_messages.to_sentence
+    render :edit, status: :unprocessable_entity
   end
 
   def edit
@@ -178,7 +188,10 @@ class PropertiesController < ApplicationController
           external_id: payload["external_id"]
         )
 
-        @account = importer.create_account(avm_data_from_payload(payload))
+        Account.transaction do
+          @account = importer.create_account(avm_data_from_payload(payload))
+          save_zakat_classification!
+        end
 
         # The provider lookup fills in what the manual wizard's balance and
         # address steps would have collected, so the account is complete —
@@ -218,6 +231,16 @@ class PropertiesController < ApplicationController
         @avm_address = Address.new(avm_address_params.to_h)
         render :new
       end
+    rescue ActiveRecord::RecordInvalid => error
+      raise unless payload
+
+      @avm_preview = avm_data_from_payload(payload)
+      @avm_preview_token = params[:avm_preview_token]
+      @avm_provider_key = payload["provider_key"]
+      @avm_address = Address.new(payload["address"])
+      @account = Current.family.accounts.build(name: payload["name"], accountable: Property.new)
+      @error_message = error.record.errors.full_messages.to_sentence
+      render :new, status: :unprocessable_entity
     rescue Property::AvmImport::Error => error
       @avm_provider_key = provider_key
       @error_message = error.message

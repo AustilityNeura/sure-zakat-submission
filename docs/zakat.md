@@ -4,7 +4,13 @@ Enable **Settings → Preferences → Preview features**, then choose **Zakat** 
 
 ## What the report calculates
 
-Choose an assessment date. Sure lists the accounts and assets with ledger records on or before that date, with the latest recorded balance or valuation and its date if it is older. Choose the items you want to assess, then confirm each item's purpose and your ownership share where applicable. Record the facts for metal acquisitions and any capital history missing from Sure. The analysis calculates completed and pending Hawl. Confirm it before saving, or save the facts privately and complete them later.
+Choose **Calculate my Zakat** to open a review over the dashboard. Change the date to review an earlier assessment. Sure finds assets from your accessible ledger and uses supported facts from prior reviews. The modal presents one unresolved issue at a time. You can defer an issue, see any supported subtotal, and save a draft.
+
+Use **Open the advanced review** for the full list of accounts, price and history editors, or the earlier guided review. An explicitly excluded account stays visible and can limit the estimate to a subtotal. Choose **Add unregistered gold or silver** from the result if you have additional physical holdings to include.
+
+Set **Zakat purpose** when creating or editing a property, vehicle, or other asset. The purpose and its effective date belong to your review settings. For physical gold or silver, add the holding as an **Other Asset** and record its weight, purity, ownership, and acquisition details. Enter each distinct holding once. For brokerage records marked as precious metals, review whether the record represents physical metal or a different kind of investment. A ticker or name does not establish physical ownership or weight.
+
+Use **Zakat account details** in an account's menu to open its editor. **Reuse these account details** stores private facts from the effective date you choose. A recorded share change sends the cash timeline for review because the current engine cannot reconstruct a changing share across the Hawl. You can choose a default price market from **Zakat price preferences**.
 
 New reviews use the international wholesale buying prices from [Standard Bullion](https://standardbullion.com/market-data) for today. For earlier dates, Sure uses stored gold and silver spot rates or requests an observation for the exact date from [Frankfurter](https://frankfurter.dev/). The estimate records the source and shows the price per fine gram in the reporting currency. If USD-to-JOD exchange data is unavailable, converting an international quote can use the [Central Bank of Jordan's published central rate](https://www.cbj.gov.jo/EN/Pages/Overview_of_the_Central_Bank_of_Jordan). A troy ounce is 31.1034768 grams. Use the optional manual price fields to substitute a dated price per fine gram, such as the price a dealer would pay the metal's owner, excluding workmanship. [Jordanian Iftaa ruling 4327](https://www.aliftaa.jo/fatwa/4327/).
 
@@ -40,6 +46,8 @@ The report shows which assets are assessed, outside the scope, or awaiting revie
 The report checks the reconstructed cash against native-currency cash balance history for bank and selected trading accounts and keeps the dated closing total for trade property. Linked accounts need a closing observation for the assessment date. For manually maintained accounts a prior closing observation can cover quiet days when the ledger shows no subsequent activity. A missing or failed account sync and any unexplained balance discrepancy require review.
 
 Each saved estimate includes its inputs, rule version, original balances and total. International pricing uses `jo-shafii-5`. Earlier reviews retain their original method and pricing evidence, including local pricing under `jo-shafii-4`. A new country or reporting currency does not change saved quotes. If other dated evidence changes, the original estimate stays visible and the revised amount requires confirmation. Reopening a review rechecks access to included accounts and linked metals. Saved facts and acquisition records stay private and can prefill the next review.
+
+Use **Record payment** beside a saved estimate to log its full remaining amount or a partial payment. The assessment date identifies the obligation, and the payment date records when you paid. Your saved estimates for the same assessment date and currency share the payment history. The original estimate stays intact. Logging a payment records it privately in Sure and leaves the bank ledger untouched.
 
 ## Limits for this version
 

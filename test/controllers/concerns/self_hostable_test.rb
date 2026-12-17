@@ -29,6 +29,34 @@ class SelfHostableTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "reuses the local preview redis check across requests" do
+    with_self_hosting do
+      Rails.configuration.x.local_preview.stubs(:health_cache).returns(ActiveSupport::Cache::MemoryStore.new)
+      ApplicationController.any_instance.expects(:redis_connected?).once.returns(true)
+
+      get privacy_path
+      assert_response :success
+      get terms_path
+      assert_response :success
+    end
+  end
+
+  test "rechecks redis on the error page and clears the cached local failure on recovery" do
+    with_self_hosting do
+      Rails.configuration.x.local_preview.stubs(:health_cache).returns(ActiveSupport::Cache::MemoryStore.new)
+      ApplicationController.any_instance.expects(:redis_connected?).times(3).returns(false, true, true)
+
+      get privacy_path
+      assert_redirected_to redis_configuration_error_path
+
+      get redis_configuration_error_path
+      assert_redirected_to root_path
+
+      get privacy_path
+      assert_response :success
+    end
+  end
+
   test "redirects home from the error page once redis becomes reachable" do
     with_self_hosting(redis_connected: true) do
       get redis_configuration_error_path

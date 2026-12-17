@@ -74,6 +74,25 @@ class PropertiesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sets dated Zakat purpose when creating and editing a property" do
+    @user.update!(preferences: @user.preferences.to_h.merge("preview_features_enabled" => true))
+    first = Date.current.prev_month
+    post properties_path, params: {
+      account: { name: "Dated property", accountable_type: "Property", accountable_attributes: { subtype: "house" } },
+      zakat_classification: { kind: "home", effective_on: first.iso8601 }
+    }
+    property = @user.family.accounts.find_by!(name: "Dated property")
+    assert_redirected_to balances_property_path(property)
+
+    patch property_path(property), params: {
+      account: { name: "Dated property" }, zakat_classification: { kind: "rental", effective_on: Date.current.iso8601 }
+    }
+    assert_redirected_to balances_property_path(property)
+    facts = ZakatReview::AccountFacts.new(@user.reload)
+    assert_equal "home", facts.on(property, first)["kind"]
+    assert_equal "rental", facts.on(property, Date.current)["kind"]
+  end
+
   test "editing the living area marks it as user-set, so valuation refreshes send it" do
     property = @account.accountable
     assert_not property.user_set_area?

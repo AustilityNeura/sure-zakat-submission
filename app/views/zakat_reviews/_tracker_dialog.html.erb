@@ -1,0 +1,103 @@
+<%= render DS::Dialog.new(id: "zakat-hawl-dialog", disable_frame: true, auto_open: false, width: :full, scrollable: false,
+  content_class: "zakat-dialog-panel", data: { zakat_tracker_target: "dialog" }) do |dialog| %>
+  <% dialog.with_header(title: t("zakat.dashboard.tracker"), subtitle: t("zakat.hawl.calendar_help"),
+    class: "flex shrink-0 flex-col gap-2 border-b border-primary bg-container px-4 pb-4") %>
+  <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-2 [scrollbar-gutter:stable]">
+    <dl class="grid grid-cols-2 gap-3 rounded-xl bg-surface-inset p-4 md:grid-cols-5">
+      <% { tracked: @dashboard.total, mature: @dashboard.total(:mature), pending: @dashboard.total(:pending),
+           verification: @dashboard.total(:review), estimate: @dashboard.estimate }.each do |key, value| %>
+        <div class="min-w-0">
+          <dt class="text-sm text-secondary"><%= t("zakat.dashboard.totals.#{key}") %></dt>
+          <dd class="wrap-anywhere font-semibold <%= "privacy-sensitive" if value %>">
+            <bdi><%= value ? zakat_money(value, @dashboard.currency) : t("zakat.dashboard.unavailable") %></bdi>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+    <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+      <%= render DS::SearchInput.new(placeholder: t("zakat.dashboard.search"), class: "zakat-tracker-search",
+        data: { zakat_tracker_target: "query", action: "input->zakat-tracker#filter" }) %>
+      <%= select_tag "zakat_tracker_status", options_for_select(%w[all mature pending awaiting review].map { |status| [t("zakat.dashboard.status.#{status}"), status] }),
+        class: "rounded-md border border-secondary bg-container px-3 py-2 text-primary focus-ring",
+        aria: { label: t("zakat.dashboard.filter") }, data: { zakat_tracker_target: "status", action: "change->zakat-tracker#filter" } %>
+    </div>
+    <p role="status" class="text-sm text-secondary" data-zakat-tracker-target="empty" <%= "hidden" if @dashboard.portions.any? %>>
+      <%= t("zakat.dashboard.no_matches") %>
+    </p>
+    <ul class="divide-y divide-subdued">
+      <% @dashboard.portions.each do |portion| %>
+        <li class="py-2" data-zakat-tracker-target="row" data-status="<%= portion.status %>"
+          data-search="<%= [zakat_portion_name(portion), portion.account].compact.join(" ") %>">
+          <%= render DS::Disclosure.new(variant: :bare, class: "zakat-disclosure",
+            summary_class: "block cursor-pointer list-none rounded-md p-2 hover:bg-surface-inset focus-ring motion-safe:transition-colors motion-safe:duration-150") do |details| %>
+            <% details.with_summary_content do %>
+              <span class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <%= render "tracker_portion", portion: portion %>
+                <%= icon "chevron-down", size: "sm", class: "text-secondary group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-150" %>
+              </span>
+            <% end %>
+            <dl class="grid gap-2 px-2 pb-2 pt-3 text-sm sm:grid-cols-2">
+              <% if portion.account %>
+                <div><dt class="text-secondary"><%= t("zakat.dashboard.account") %></dt><dd><bdi><%= portion.account %></bdi></dd></div>
+              <% end %>
+              <div><dt class="text-secondary"><%= t("zakat.dashboard.acquired") %></dt><dd><%= portion.acquired_on ? l(portion.acquired_on) : t("zakat.hawl.unknown_date") %></dd></div>
+              <% if portion.balance_on %>
+                <div><dt class="text-secondary"><%= t("zakat.dashboard.balance_on") %></dt><dd><%= l(portion.balance_on) %></dd></div>
+              <% end %>
+              <% if portion.start_on %>
+                <div><dt class="text-secondary"><%= t("zakat.dashboard.started") %></dt><dd><%= l(portion.start_on) %></dd></div>
+              <% end %>
+              <% if portion.matures_on %>
+                <div><dt class="text-secondary"><%= t("zakat.dashboard.completion") %></dt>
+                  <dd><bdi><%= zakat_hijri_date(portion.matures_on) %></bdi> · <bdi><%= l(portion.matures_on) %></bdi></dd>
+                </div>
+              <% end %>
+              <% if (due = @dashboard.projected_due(portion)) %>
+                <div><dt class="text-secondary"><%= t("zakat.dashboard.projected") %></dt>
+                  <dd class="privacy-sensitive"><bdi><%= zakat_money(due, @dashboard.currency) %></bdi></dd>
+                </div>
+              <% end %>
+              <% if portion.reference %>
+                <div class="min-w-0"><dt class="text-secondary"><%= t("zakat.dashboard.source_reference") %></dt>
+                  <dd class="wrap-anywhere"><bdi><%= portion.reference %></bdi></dd>
+                </div>
+              <% end %>
+            </dl>
+            <% if portion.original_amount %>
+              <p class="privacy-sensitive px-2 text-sm text-secondary"><%= t("zakat.hawl.original_amount", amount: zakat_money(portion.original_amount, portion.original_currency)) %></p>
+            <% end %>
+            <% if portion.provenance.in?(%i[unknown confirmed ledger]) %>
+              <p class="px-2 text-sm text-secondary"><%= t("zakat.hawl.provenance.#{portion.provenance}") %></p>
+            <% end %>
+            <% if portion.transferred %><p class="px-2 text-sm text-secondary"><%= t("zakat.hawl.transferred") %></p><% end %>
+            <% if portion.in_transit %><p class="px-2 text-sm text-secondary"><%= t("zakat.hawl.in_transit") %></p><% end %>
+            <% if portion.reference && (spending = @dashboard.report.hawl.documented_spending(portion.reference)).any? %>
+              <div class="px-2 pt-2 text-sm">
+                <p class="font-medium"><%= t("zakat.dashboard.documented_spending") %></p>
+                <ul class="text-secondary">
+                  <% spending.each do |entry, amount| %>
+                    <li><bdi><%= entry.name %></bdi> · <bdi><%= l(entry.date) %></bdi> ·
+                      <bdi class="privacy-sensitive"><%= zakat_money(amount, entry.currency) %></bdi></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+            <% if portion.reference && @dashboard.report.hawl.fifo_used %>
+              <p class="px-2 text-sm text-secondary"><%= t("zakat.hawl.fifo_help") %></p>
+            <% end %>
+            <% if portion.status == :review && !Current.user.guest? %>
+              <p class="px-2 text-sm text-secondary"><%= t("zakat.dashboard.review_note") %></p>
+              <%= render DS::Link.new(text: t("zakat.dashboard.review_portion"), variant: :ghost,
+                href: new_zakat_review_path(locale: locale_from_param, review_account: portion.review_step, dashboard_from: @dashboard.prior&.id,
+                  review_history: ("1" unless portion.review_step))) %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @dashboard.needs_review? && !Current.user.guest? %>
+      <%= render DS::Link.new(text: t("zakat.dashboard.review_evidence"), variant: :ghost,
+        href: new_zakat_review_path(locale: locale_from_param, review_history: "1", dashboard_from: @dashboard.prior&.id)) %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,47 @@
+<%# locals: (form:) %>
+<% amount = @workspace.estimate %>
+<% ready = @workspace.complete? && !@report.scoped? %>
+<% currency = @report.review.currency %>
+<% eligible = @report.reviewed_values[:eligible] if @report.calculation %>
+<% values = @workspace.hawl_values %>
+<dl class="space-y-3" aria-live="polite">
+  <div class="space-y-1 rounded-lg p-4 text-center <%= ready ? "bg-success/10" : "bg-surface-inset" %>">
+    <dt class="text-sm font-medium"><%= t("zakat.smart.estimate.#{ready ? 'ready' : (amount ? 'subtotal' : 'missing')}") %></dt>
+    <% if amount %><dd class="text-3xl font-bold tabular-nums privacy-sensitive"><bdi><%= zakat_money(amount, currency) %></bdi></dd><% end %>
+  </div>
+  <%= render DS::DetailRow.new(label: t("zakat.smart.assessed"), value: eligible ? zakat_money(eligible, currency) : t("zakat.dashboard.unavailable"), value_class: "privacy-sensitive") %>
+  <%= render DS::DetailRow.new(label: t("zakat.dashboard.nisab"), value: t("zakat.hawl.nisab.#{@report.hawl&.nisab_status || :unknown}", default: t("zakat.dashboard.unavailable"))) %>
+  <%= render DS::DetailRow.new(label: t("zakat.hawl.title"), value: t("zakat.smart.hawl.#{zakat_smart_hawl_status(@workspace, values)}")) %>
+  <%= render DS::DetailRow.new(label: t("zakat.review_workspace.metrics.mature"), value: values[:mature] ? zakat_money(values[:mature], currency) : t("zakat.dashboard.unavailable"), value_class: "privacy-sensitive") %>
+  <% if values[:pending]&.positive? %>
+    <%= render DS::DetailRow.new(label: t("zakat.review_workspace.metrics.pending"), value: zakat_money(values[:pending], currency), value_class: "privacy-sensitive") %>
+  <% end %>
+</dl>
+
+<%= render "zakat_reviews/obligation_dialog", report: @report, total: amount, currency: currency,
+  state: amount ? (ready ? :provisional : :partial) : :unavailable, suffix: "wizard",
+  excluded: @workspace.rows.select { |row| row.state == :excluded }.map { |row| row.asset.account.name },
+  unresolved: @workspace.issues.filter_map(&:name), issues: @workspace.issues.map { |issue| [ issue.key, issue.name ] } %>
+
+<% if @workspace.issues.any? %>
+  <%= render DS::Disclosure.new(title: t("zakat.smart.unresolved", count: @workspace.issues.size)) do %>
+    <ul class="space-y-2 text-sm text-secondary">
+      <% @workspace.issues.each do |issue| %>
+        <li><%= t("zakat.review_workspace.issues.#{issue.key}", account: issue.name,
+          default: [:"zakat.issues.#{issue.key}", :"zakat.review_workspace.needs_evidence"]) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>
+<%= render DS::Disclosure.new(title: t("zakat.smart.details")) do %>
+  <% if (quote = @report.review.answers["metal_quote"]) %>
+    <%= render DS::Disclosure.new(title: t("zakat.breakdown.valuation")) do %>
+      <%= render(@report.review.local_pricing? ? "zakat_reviews/local_prices" : "zakat_reviews/international_prices", quote: quote) %>
+    <% end %>
+  <% end %>
+  <%= render "zakat_reviews/method", id: "zakat-smart-rules" %>
+<% end %>
+<% if @workspace.complete? %>
+  <%= render "zakat_reviews/journey_checkbox", form: form, field: :confirmed, checked: false,
+    label: t("zakat.confirm"), options: { required: true } %>
+<% end %>

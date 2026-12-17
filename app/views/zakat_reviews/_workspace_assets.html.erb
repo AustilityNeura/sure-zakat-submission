@@ -1,0 +1,35 @@
+<% if workspace.rows.empty? %>
+  <p class="text-sm text-secondary"><%= t("zakat.review_workspace.no_assets") %></p>
+<% else %>
+  <%= render DS::Table.new(rows: workspace.rows, inset: true, label: t("zakat.review_workspace.wealth")) do |table| %>
+    <% table.with_column(t("zakat.review_workspace.asset"), row_header: true, align: I18n.locale == :ar ? :right : :left) do |row| %>
+      <bdi class="font-semibold"><%= row.asset.account.name %></bdi>
+      <p class="text-sm text-secondary"><%= t("accounts.types.#{row.asset.account.accountable_type.underscore}") %></p>
+    <% end %>
+    <% table.with_column(t("zakat.review_workspace.balance"), numeric: true, class: "privacy-sensitive") do |row| %>
+      <bdi><%= row.asset.amount ? zakat_money(row.asset.amount, row.asset.account.currency) : t("zakat.dashboard.unavailable") %></bdi>
+      <% if row.asset.date && row.asset.date < @date %>
+        <p class="text-xs text-secondary"><%= t("zakat.review_workspace.last_recorded", date: l(row.asset.date)) %></p>
+      <% end %>
+    <% end %>
+    <% table.with_column(t("zakat.dashboard.status_label")) do |row| %>
+      <%= render DS::Pill.new(label: t("zakat.review_workspace.states.#{row.state}"), tone: zakat_workspace_tone(row.state), marker: false) %>
+      <% if row.input["share"].present? %>
+        <p class="mt-1 text-sm text-secondary"><%= t("zakat.hawl.account_share", share: number_with_precision(row.input["share"], strip_insignificant_zeros: true)) %></p>
+      <% end %>
+      <% if row.input["kind"].present? && !row.input["kind"].in?(%w[unknown excluded]) %>
+        <p class="text-sm text-secondary"><%= zakat_treatment(row.input["kind"], investment: row.asset.account.investment?) %></p>
+      <% end %>
+    <% end %>
+    <% table.with_column(t("zakat.journey.edit")) do |row| %>
+      <%= render DS::Link.new(text: t("zakat.journey.edit"), icon: "pencil", size: :sm, variant: :ghost,
+        href: "#zakat-account-#{row.asset.account.id}", aria_label: t("zakat.review_workspace.edit_account", account: row.asset.account.name),
+        data: { action: "zakat-workspace#openEditor" }) %>
+    <% end %>
+  <% end %>
+  <div class="space-y-2">
+    <% workspace.rows.each do |row| %>
+      <%= render "workspace_account", row: row, report: workspace.report %>
+    <% end %>
+  </div>
+<% end %>

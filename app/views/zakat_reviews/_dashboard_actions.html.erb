@@ -1,0 +1,41 @@
+<div class="grid min-w-0 content-start gap-4">
+  <%= render DS::Card.new(class: "gap-3", aria: { labelledby: "dashboard-upcoming" }) do %>
+    <%= render "section_heading", title: t("zakat.dashboard.next"), id: "dashboard-upcoming", icon_name: "calendar-days" %>
+    <% if (upcoming = @dashboard.upcoming) %>
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p class="font-semibold text-primary"><bdi><%= zakat_portion_name(upcoming) %></bdi></p>
+          <% if upcoming.amount %>
+            <p class="privacy-sensitive text-sm text-secondary"><bdi><%= zakat_money(upcoming.amount, upcoming.currency) %></bdi></p>
+          <% end %>
+        </div>
+        <%= render DS::Pill.new(label: zakat_days_remaining(upcoming.matures_on, @dashboard.date), tone: :warning, marker: false) %>
+      </div>
+      <% if (due = @dashboard.projected_due(upcoming)) %>
+        <p class="text-sm text-secondary"><%= t("zakat.dashboard.projected") %>
+          <bdi class="privacy-sensitive font-semibold text-primary"><%= zakat_money(due, @dashboard.currency) %></bdi>
+        </p>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t("zakat.dashboard.no_upcoming") %></p>
+    <% end %>
+  <% end %>
+
+  <% if @dashboard.needs_review? %>
+    <%= render DS::Card.new(class: "gap-3", aria: { labelledby: "dashboard-needs-review" }) do %>
+      <%= render "section_heading", title: t("zakat.dashboard.status.review"), id: "dashboard-needs-review", icon_name: "triangle-alert" %>
+      <% if @dashboard.report&.issues&.any? %>
+        <ul class="space-y-2 text-sm text-secondary">
+          <% @dashboard.report.issues.first(3).each do |key, name| %>
+            <li><%= t("zakat.issues.#{key}", account: name, default: t("zakat.dashboard.review_note")) %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-secondary"><%= t("zakat.dashboard.review_note") %></p>
+      <% end %>
+      <%= render DS::Button.new(text: t("zakat.dashboard.review_details"), variant: :ghost, icon: "arrow-up-right",
+        aria: { haspopup: "dialog", controls: "zakat-hawl-dialog" }, class: "self-start",
+        data: { action: "zakat-tracker#open", zakat_tracker_filter_param: "review" }) %>
+    <% end %>
+  <% end %>
+</div>

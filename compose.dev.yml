@@ -1,0 +1,110 @@
+name: sure-local
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+      target: local-preview
+    init: true
+    command: bundle exec foreman start -f Procfile.preview -p 3000
+    environment:
+      RAILS_ENV: development
+      SELF_HOSTED: "true"
+      SURE_LOCAL_PREVIEW: "1"
+      SURE_DEV_PORT: "${SURE_DEV_PORT:-5173}"
+      DB_HOST: db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: sure-local-dev
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:${SURE_DEV_PORT:-5173}:5173"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - app-storage:/workspace/storage
+      - app-tmp:/workspace/tmp
+    tmpfs:
+      # A previous container's Puma PID can match an unrelated process on restart.
+      - /workspace/tmp/pids
+    develop:
+      watch:
+        - &sync
+          action: sync
+          path: ./app
+          target: /workspace/app
+        - <<: *sync
+          path: ./config
+          target: /workspace/config
+          ignore:
+            - master.key
+            - "credentials/*.key"
+            - initializers/
+            - environments/
+        - <<: *sync
+          action: sync+restart
+          path: ./config/initializers
+          target: /workspace/config/initializers
+        - <<: *sync
+          action: sync+restart
+          path: ./config/environments
+          target: /workspace/config/environments
+        - <<: *sync
+          path: ./lib
+          target: /workspace/lib
+        - <<: *sync
+          path: ./db
+          target: /workspace/db
+        - <<: *sync
+          path: ./public
+          target: /workspace/public
+          ignore:
+            - assets/
+        - <<: *sync
+          path: ./vendor
+          target: /workspace/vendor
+          ignore:
+            - bundle/
+        - <<: *sync
+          action: sync+restart
+          path: ./vite.config.mjs
+          target: /workspace/vite.config.mjs
+        - action: rebuild
+          path: ./Gemfile
+        - action: rebuild
+          path: ./Gemfile.lock
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./package-lock.json
+
+  db:
+    image: pgvector/pgvector:pg18-trixie
+    environment:
+      POSTGRES_PASSWORD: sure-local-dev
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - redis-data:/data
+
+volumes:
+  app-storage:
+  app-tmp:
+  postgres-data:
+  redis-data:

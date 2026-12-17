@@ -38,6 +38,8 @@ class UsersController < ApplicationController
           "AI Assistant has been enabled successfully."
         elsif was_ai_enabled && !@user.ai_enabled
           "AI Assistant has been disabled."
+        elsif @user.saved_change_to_locale? && user_params[:redirect_to] == "preferences"
+          t(".success", locale: @user.locale) if @user.locale
         else
           t(".success")
         end

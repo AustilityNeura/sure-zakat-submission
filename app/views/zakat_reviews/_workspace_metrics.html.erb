@@ -1,0 +1,16 @@
+<% values = workspace.hawl_values %>
+<% amount = workspace.estimate %>
+<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-live="polite">
+  <% { estimate: amount, mature: values[:mature], pending: values[:pending], unresolved: values[:unresolved] }.each do |metric, value| %>
+    <%= render DS::Card.new(class: "gap-2 min-w-0") do %>
+      <dt class="text-sm font-semibold text-secondary"><%= t("zakat.review_workspace.metrics.#{metric}") %></dt>
+      <dd class="wrap-anywhere text-lg font-bold tabular-nums sm:text-xl">
+        <bdi class="<%= "privacy-sensitive" if value %>"><%= value ? zakat_money(value, Current.family.currency) : t("zakat.dashboard.unavailable") %></bdi>
+      </dd>
+      <% if metric == :estimate %>
+        <% state = amount ? (workspace.complete? && !workspace.report.scoped? ? "ready" : "subtotal") : "incomplete" %>
+        <p class="text-sm text-secondary"><%= t("zakat.review_workspace.estimate_states.#{state}") %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</dl>

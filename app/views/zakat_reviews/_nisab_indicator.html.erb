@@ -1,0 +1,30 @@
+<div id="zakat-nisab-indicator" class="space-y-2 pt-1">
+  <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <% if progress %>
+      <% reached = progress.fetch(:remaining).zero? %>
+      <% status_key = progress.fetch(:partial) ? "reached_reviewed" : reached ? "reached" : "below" %>
+      <%= render DS::Pill.new(label: t("zakat.dashboard.nisab_indicator.#{status_key}"),
+        tone: reached ? :success : :neutral, marker: false) %>
+      <bdi class="privacy-sensitive font-semibold tabular-nums"><%= number_to_percentage(progress.fetch(:percentage), precision: 0) %></bdi>
+    <% else %>
+      <%= render DS::Pill.new(label: t("zakat.dashboard.nisab_indicator.unverified"), tone: :warning, marker: false) %>
+    <% end %>
+  </div>
+
+  <% if progress %>
+    <div class="privacy-sensitive">
+      <%= render "progress_bar", percentage: [ progress.fetch(:percentage), 100 ].min,
+        tone: reached ? :success : :info, label: t("zakat.dashboard.nisab_indicator.progress_label") %>
+    </div>
+    <p class="flex flex-wrap items-baseline justify-between gap-x-2 text-sm text-secondary">
+      <span><%= t("zakat.dashboard.nisab_indicator.remaining") %></span>
+      <bdi class="privacy-sensitive font-semibold tabular-nums text-primary"><%= zakat_nisab_gap(progress.fetch(:remaining), @dashboard.currency) %></bdi>
+    </p>
+    <% if progress.fetch(:partial) %>
+      <p class="text-sm text-secondary"><%= t("zakat.dashboard.nisab_indicator.reached_reviewed_help") %></p>
+    <% end %>
+  <% else %>
+    <%= render "progress_bar", percentage: nil, tone: :warning, label: nil %>
+    <p class="text-sm text-secondary"><%= t(@dashboard.nisab ? "zakat.dashboard.nisab_indicator.missing_evidence" : "zakat.dashboard.nisab_indicator.missing_price") %></p>
+  <% end %>
+</div>

@@ -1,23 +1,29 @@
 import { Controller } from "@hotwired/stimulus";
 
 export default class extends Controller {
-  static targets = ["kind", "holdings", "fields"];
+	static targets = ["kind", "holdings", "fields", "ownership", "share"];
 
-  connect() {
-    this.update();
-  }
+	connect() {
+		this.update();
+	}
 
-  update() {
-    const kind = this.kindTarget.value;
-    const holdings = this.hasHoldingsTarget && this.holdingsTarget.value;
+	update() {
+		const kind = this.kindTarget.value;
+		const holdings = this.hasHoldingsTarget && this.holdingsTarget.value;
 
-    for (const fieldset of this.fieldsTargets) {
-      const kinds = fieldset.dataset.kinds.split(" ");
-      const visible =
-        kinds.includes(kind) ||
-        (holdings === "trade" && kinds.includes("holdings"));
-      fieldset.hidden = !visible;
-      fieldset.disabled = !visible;
-    }
-  }
+		for (const fieldset of this.fieldsTargets) {
+			const kinds = fieldset.dataset.kinds.split(" ");
+			const visible =
+				kinds.includes(kind) ||
+				(holdings === "trade" && kinds.includes("holdings"));
+			fieldset.hidden = !visible;
+			fieldset.disabled = !visible;
+		}
+
+		if (this.hasShareTarget) {
+			const shared = this.ownershipTarget.value === "shared";
+			this.shareTarget.hidden = !shared;
+			this.shareTarget.disabled = !shared;
+		}
+	}
 }

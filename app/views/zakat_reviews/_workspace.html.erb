@@ -1,14 +1,15 @@
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% content_for :head, stylesheet_link_tag("zakat/dashboard") %>
 <% content_for :collapse_sidebars, true %>
 <% content_for :breadcrumbs do %>
   <% trail = [[t("zakat.title"), zakat_reviews_path(locale: locale_from_param)]] %>
   <% unless action_name == "index" %>
-    <% trail << [t(action_name == "show" ? "zakat.result_title" : "zakat.start"), nil] %>
+    <% trail << [t(@workspace_mode ? "zakat.review_workspace.title" : (action_name == "show" ? "zakat.result_title" : "zakat.start")), nil] %>
   <% end %>
   <%= render "layouts/shared/breadcrumbs", breadcrumbs: trail %>
 <% end %>
 <% content_for :page_header do %>
-  <header class="mx-auto mb-5 flex w-full max-w-screen-2xl justify-end">
+  <header class="zakat-workspace mx-auto mb-5 flex w-full max-w-screen-2xl justify-end">
     <div class="flex flex-wrap items-center gap-1 rounded-lg bg-surface-inset p-1">
       <% unless Current.user.guest? %>
         <%= render DS::Link.new(text: t("zakat.start"), href: new_zakat_review_path(locale: locale_from_param), variant: :ghost,
@@ -18,4 +19,4 @@
         size: :sm, class: "bg-container shadow-xs px-3") %>
     </div>
   </header>
-<% end %>
+<% end unless action_name == "index" || @workspace_mode %>

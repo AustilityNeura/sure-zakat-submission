@@ -1,0 +1,71 @@
+<%# locals: (smart:, form:) %>
+<% issue = smart.issue %>
+<% asset = @workspace.assets.find { |row| row.account.id == smart.account_id }&.account %>
+<% input = @workspace.inputs.fetch(smart.account_id, {}) %>
+<% if smart.editor != :ownership %>
+  <% if issue.name %><p class="font-semibold text-primary"><bdi><%= issue.name %></bdi></p><% end %>
+  <% unless issue.key == :edit_account %>
+    <p class="text-sm text-secondary"><%= t("zakat.review_workspace.issues.#{issue.key}", account: issue.name,
+      default: [:"zakat.issues.#{issue.key}", :"zakat.review_workspace.needs_evidence"]) %></p>
+  <% end %>
+<% end %>
+<% if issue.amount %>
+  <p class="text-sm text-secondary privacy-sensitive"><%= t("zakat.review_workspace.balance") %>
+    <bdi class="font-semibold text-primary"><%= zakat_money(issue.amount, issue.currency) %></bdi></p>
+<% end %>
+
+<% case smart.editor
+when :ownership %>
+  <fieldset class="space-y-3">
+    <legend class="font-semibold text-primary"><%= t("zakat.smart.ownership", account: asset.name) %></legend>
+    <% %w[sole shared none].each do |choice| %>
+      <label class="flex items-center gap-3 rounded-lg border border-primary px-3 py-2 text-sm has-checked:bg-success/10 has-checked:border-success">
+        <%= radio_button_tag "accounts[#{asset.id}][ownership_choice]", choice, false, required: true,
+          class: "size-4 accent-success", data: { action: "change->zakat-smart-step#ownershipChanged" } %>
+        <%= t("zakat.smart.owners.#{choice}") %>
+      </label>
+    <% end %>
+    <fieldset hidden disabled data-zakat-smart-step-target="share">
+      <%= fields_for "accounts[#{asset.id}]", nil, builder: StyledFormBuilder do |line| %>
+        <%= line.number_field :share, label: t("zakat.share"), min: "0.00000001", max: "99.99999999", step: "any", required: true %>
+      <% end %>
+    </fieldset>
+  </fieldset>
+<% when :classification %>
+  <%= fields_for "accounts[#{asset.id}]", nil, builder: StyledFormBuilder do |line| %>
+    <%= line.select :kind, zakat_kinds(asset).reject { |_, value| value.blank? || value == "unknown" },
+      { include_blank: t("zakat.journey.choose"), label: t("zakat.treatment") }, required: true %>
+  <% end %>
+<% when :history %>
+  <%= render "zakat_reviews/history_fields", account: asset, input: input, hawl: @report&.hawl %>
+<% when :cash_available, :value_confirmed %>
+  <% recorded = @workspace.assets.find { |row| row.account.id == asset.id } %>
+  <% if smart.editor == :cash_available || (recorded.date == @date && recorded.amount&.positive?) %>
+    <%= fields_for "accounts[#{asset.id}]", nil, builder: StyledFormBuilder do |line| %>
+      <%= render "zakat_reviews/journey_checkbox", form: line, field: smart.editor, checked: input[smart.editor.to_s] == "1",
+        label: t(smart.editor == :cash_available ? "zakat.brokerage_confirmation" : "zakat.coverage.value_confirmed"), options: { required: true } %>
+    <% end %>
+  <% else %>
+    <%= render DS::Link.new(text: t("zakat.smart.open_asset"), href: account_path(asset), variant: :secondary,
+      target: "_blank", rel: "noopener noreferrer") %>
+  <% end %>
+<% when :account %>
+  <%= fields_for "accounts[#{asset.id}]", nil, builder: StyledFormBuilder do |line| %>
+    <%= render "zakat_reviews/account_fields", line: line, account: asset, input: input, workspace: true %>
+  <% end %>
+<% when :registered_metal %>
+  <% existing = Array(@manual_lots).find { |lot| lot["account_id"] == asset.id } %>
+  <% details = existing || @workspace.registered_metal_details(asset) %>
+  <%= render "zakat_reviews/metal_lot_fields", lot: details, index: 999, simple: details["unit"] == "g", removable: false %>
+  <%= render DS::Link.new(text: t("zakat.smart.open_asset"), href: account_path(asset), variant: :secondary,
+    target: "_blank", rel: "noopener noreferrer") %>
+<% when :prices %>
+  <%= render "zakat_reviews/journey_prices", form: form,
+    prices_url: metal_quotes_zakat_reviews_path(market: @market, date: @date.iso8601) %>
+<% when :evidence %>
+  <%= render "zakat_reviews/evidence_fields", form: form, currency: Current.family.currency %>
+  <% if @report&.hawl&.fifo_used || @answers["fifo_confirmed"] == "1" %>
+    <%= render "zakat_reviews/journey_checkbox", form: form, field: :fifo_confirmed, checked: @answers["fifo_confirmed"] == "1",
+      label: t("zakat.hawl.fifo_confirmed") %>
+  <% end %>
+<% end %>

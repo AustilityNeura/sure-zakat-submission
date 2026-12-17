@@ -1,0 +1,178 @@
+/* Mirror the shared search primitive's icon and padding in the RTL tracker. */
+[dir="rtl"] .zakat-tracker-search input {
+  padding-inline: 2.5rem 0.75rem;
+}
+
+[dir="rtl"] .zakat-tracker-search > div {
+  inset-inline: 0 auto;
+  padding-inline: 0.75rem 0;
+}
+
+@supports not (appearance: base-select) {
+  [dir="rtl"] #zakat_tracker_status {
+    background-position: left 0.5rem center;
+    padding-inline: 0.75rem 2.25rem;
+  }
+}
+
+@supports (appearance: base-select) {
+  #zakat_tracker_status,
+  #zakat_tracker_status::picker(select) {
+    appearance: base-select;
+  }
+
+  #zakat_tracker_status {
+    align-items: center;
+    background-image: none;
+  }
+
+  #zakat_tracker_status::picker(select) {
+    color: inherit;
+    background: var(--color-container);
+    border: 1px solid var(--color-tertiary);
+    border-radius: 0.5rem;
+    padding: 0.25rem;
+  }
+
+  #zakat_tracker_status option {
+    border-radius: 0.25rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  #zakat_tracker_status option:is(:hover, :focus-visible, :checked) {
+    background: var(--color-container-inset-hover);
+  }
+}
+
+#zakat-hawl-dialog .zakat-dialog-panel {
+  width: min(calc(100% - 1.5rem), 88vw, 80rem);
+  max-height: 85dvh;
+  overscroll-behavior: contain;
+}
+
+#zakat-hawl-dialog header button { margin-inline-start: auto; margin-inline-end: 0; }
+
+#zakat-hawl-dialog .zakat-dialog-panel > div {
+  min-height: 0;
+}
+
+.zakat-progress {
+  display: block;
+  height: 0.5rem;
+  appearance: none;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--color-surface-inset);
+  --zakat-progress-color: var(--color-info);
+}
+
+.zakat-progress[data-tone="success"] { --zakat-progress-color: var(--color-success); }
+.zakat-progress[data-tone="warning"] { --zakat-progress-color: var(--color-warning); }
+.zakat-progress[data-tone="obligation-cash"] { --zakat-progress-color: var(--color-success); }
+.zakat-progress[data-tone="obligation-rent"] { --zakat-progress-color: var(--color-violet); }
+.zakat-progress[data-tone="obligation-gold"] { --zakat-progress-color: var(--color-warning); }
+.zakat-progress[data-tone="obligation-silver"] { --zakat-progress-color: var(--color-secondary); }
+.zakat-progress::-webkit-progress-bar { background: var(--color-surface-inset); }
+.zakat-progress::-webkit-progress-value { background: var(--zakat-progress-color); border-radius: inherit; }
+.zakat-progress::-moz-progress-bar { background: var(--zakat-progress-color); border-radius: inherit; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    .zakat-disclosure::details-content {
+      opacity: 0;
+      transition: opacity 160ms ease, content-visibility 160ms allow-discrete;
+    }
+
+    .zakat-disclosure[open]::details-content { opacity: 1; }
+
+    @supports (interpolate-size: allow-keywords) {
+      .zakat-disclosure { interpolate-size: allow-keywords; }
+
+      .zakat-disclosure::details-content {
+        block-size: 0;
+        overflow: clip;
+        transition: block-size 160ms ease, opacity 160ms ease, content-visibility 160ms allow-discrete;
+      }
+
+      .zakat-disclosure[open]::details-content { block-size: auto; }
+    }
+  }
+
+  @supports (appearance: base-select) {
+    #zakat_tracker_status::picker(select) {
+      opacity: 0;
+      translate: 0 -0.25rem;
+      transition: opacity 160ms ease, translate 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+    }
+
+    #zakat_tracker_status:open::picker(select) {
+      opacity: 1;
+      translate: none;
+    }
+
+    #zakat_tracker_status::picker-icon { transition: rotate 160ms ease; }
+    #zakat_tracker_status:open::picker-icon { rotate: 180deg; }
+
+    @starting-style {
+      #zakat_tracker_status:open::picker(select) {
+        opacity: 0;
+        translate: 0 -0.25rem;
+      }
+    }
+  }
+
+  #zakat-hawl-dialog {
+    opacity: 0;
+    transition: opacity 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+
+  #zakat-hawl-dialog .zakat-dialog-panel {
+    transform: translateY(0.25rem);
+    transition: transform 160ms ease;
+  }
+
+  #zakat-hawl-dialog[open] { opacity: 1; }
+  #zakat-hawl-dialog[open] .zakat-dialog-panel { transform: none; }
+  #zakat-hawl-dialog::backdrop {
+    background-color: transparent;
+    transition: background-color 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+  #zakat-hawl-dialog[open]::backdrop { background-color: var(--color-overlay); }
+  .zakat-progress::-webkit-progress-value { transition: width 180ms ease; }
+
+  @starting-style {
+    #zakat-hawl-dialog[open] { opacity: 0; }
+    #zakat-hawl-dialog[open] .zakat-dialog-panel { transform: translateY(0.25rem); }
+    #zakat-hawl-dialog[open]::backdrop { background-color: transparent; }
+  }
+}
+dialog:has(.zakat-smart-panel)::backdrop {
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:has(.zakat-smart-panel),
+  dialog:has(.zakat-smart-panel)::backdrop {
+    opacity: 0;
+    transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+
+  dialog[open]:has(.zakat-smart-panel),
+  dialog[open]:has(.zakat-smart-panel)::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog[open]:has(.zakat-smart-panel),
+    dialog[open]:has(.zakat-smart-panel)::backdrop { opacity: 0; }
+  }
+
+  .zakat-smart-step {
+    animation: zakat-step-enter 180ms ease both;
+  }
+
+  @keyframes zakat-step-enter {
+    from { opacity: 0; translate: 0 0.25rem; }
+  }
+}
+

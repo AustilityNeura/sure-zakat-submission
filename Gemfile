@@ -135,7 +135,7 @@ if ENV["BENCHMARKING_ENABLED"]
 end
 
 group :development do
-  gem "hotwire-livereload"
+  gem "hotwire-livereload", require: ENV["SURE_LOCAL_PREVIEW"] != "1"
   gem "letter_opener"
   gem "ruby-lsp-rails"
   gem "web-console"

@@ -80,6 +80,8 @@
       <%= hidden_field_tag :avm_step, "confirm" %>
       <%= hidden_field_tag :avm_preview_token, @avm_preview_token %>
       <%= form.hidden_field :accountable_type, value: "Property" %>
+      <%= render "properties/form_alert", notice: nil, error: @error_message %>
+      <%= render "zakat_reviews/asset_classification", account: account %>
 
       <div class="flex justify-between items-center mt-4">
         <%= link_to t("properties.new.avm_preview_back"),

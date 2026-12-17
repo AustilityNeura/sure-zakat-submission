@@ -5,7 +5,7 @@
 <% mobile_nav_items = if intro_mode
   [
     { name: t(".nav.home"), path: chats_path, icon: "home", icon_custom: false, active: page_active?(chats_path) },
-    { name: "Intro", path: intro_path, icon: "sparkles", icon_custom: false, active: page_active?(intro_path) }
+    { name: t(".nav.intro"), path: intro_path, icon: "sparkles", icon_custom: false, active: page_active?(intro_path) }
   ]
 else
   [

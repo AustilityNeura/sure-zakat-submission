@@ -1,0 +1,32 @@
+<% account = row.asset.account %>
+<%= render DS::Disclosure.new(title: account.name, class: "zakat-disclosure scroll-mt-4", id: "zakat-account-#{account.id}",
+  open: params[:review_account] == account.id || params[:remember_account] == account.id) do %>
+  <div class="space-y-3 px-2 pb-2">
+    <%= fields_for "accounts[#{account.id}]", nil, builder: StyledFormBuilder do |line| %>
+      <%= render "account_fields", line: line, account: account, input: row.input, workspace: true %>
+    <% end %>
+    <% if account.depository? || account.investment? %>
+      <% initial_history = params[:review_account] == account.id && params[:review_history] == "1" %>
+      <%= render DS::Disclosure.new(title: t("zakat.journey.history.title"), class: "zakat-disclosure", id: "zakat-history-#{account.id}", open: initial_history) do %>
+        <%= render "history_fields", account: account, input: row.input, hawl: report&.hawl, preferred_entry: (params[:review_entry] if initial_history) %>
+      <% end %>
+    <% else %>
+      <%= render DS::Link.new(text: t("zakat.review_workspace.ledger"), href: account_path(account, locale: locale_from_param),
+        icon: "external-link", variant: :ghost, target: "_blank", rel: "noopener noreferrer") %>
+    <% end %>
+    <% unless Current.user.guest? %>
+      <%= render DS::Disclosure.new(title: t("zakat.review_workspace.reuse"), class: "zakat-disclosure", id: "zakat-facts-#{account.id}") do %>
+        <p class="mb-2 text-sm text-secondary"><%= t("zakat.review_workspace.reuse_help") %></p>
+        <div class="flex flex-wrap items-end gap-2">
+          <div>
+            <%= label_tag "zakat-fact-date-#{account.id}", t("zakat.review_workspace.effective_from"), class: "block text-sm text-secondary" %>
+            <%= date_field_tag "fact_dates[#{account.id}]", @date.iso8601, id: "zakat-fact-date-#{account.id}",
+              max: @date.iso8601, autocomplete: "off", class: "rounded-md border border-secondary bg-container px-3 py-2 text-primary focus-ring" %>
+          </div>
+          <%= render DS::Button.new(text: t("zakat.review_workspace.save_details"), type: :submit, name: "remember_account", value: account.id,
+            id: "zakat-remember-#{account.id}", variant: :secondary, formnovalidate: true) %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

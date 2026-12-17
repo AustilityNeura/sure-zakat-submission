@@ -1,0 +1,136 @@
+<section id="zakat-review-form" class="zakat-workspace mx-auto w-full max-w-7xl space-y-5 pb-8"
+  data-controller="zakat-workspace"
+  data-action="turbo:before-stream-render@document->zakat-workspace#preserveReview"
+  data-zakat-workspace-discard-value="<%= t("zakat.review_workspace.discard") %>">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-2">
+      <h1 id="zakat-review-heading" class="text-3xl font-bold text-primary"><%= t("zakat.review_workspace.title") %></h1>
+      <p class="text-secondary"><%= t("zakat.review_workspace.intro") %></p>
+    </div>
+    <%= styled_form_with url: new_zakat_review_path(locale: locale_from_param), method: :get, class: "flex flex-wrap items-end gap-2",
+      data: { action: "submit->zakat-workspace#changeDate" } do |date_form| %>
+      <%= hidden_field_tag :locale, locale_from_param if locale_from_param %>
+      <%= hidden_field_tag :market, @market %>
+      <%= date_form.date_field :date, label: t("zakat.date"), value: @date, max: Date.current.iso8601, required: true %>
+      <%= render DS::Button.new(text: t("zakat.review_workspace.change_date"), type: :submit, variant: :secondary) %>
+    <% end %>
+  </header>
+  <%= render DS::Link.new(text: t("zakat.dashboard.method"), href: "#zakat-rules", icon: "book-open", variant: :ghost,
+    data: { action: "zakat-workspace#openEditor" }) %>
+  <% if params[:pricing] == "1" %>
+    <%= styled_form_with url: new_zakat_review_path, method: :get, class: "flex flex-wrap items-end gap-2",
+      data: { action: "submit->zakat-workspace#changeDate" } do |pricing_form| %>
+      <%= hidden_field_tag :locale, locale_from_param if locale_from_param %>
+      <%= hidden_field_tag :date, @date.iso8601 %>
+      <%= hidden_field_tag :pricing, "1" %>
+      <%= pricing_form.select :market, [[t("zakat.review_workspace.international_market"), ZakatReview::MetalQuote::INTERNATIONAL], *country_options],
+        { selected: @market, label: t("zakat.local_prices.market") } %>
+      <%= render DS::Button.new(text: t("zakat.review_workspace.change_market"), type: :submit, variant: :secondary) %>
+    <% end %>
+  <% end %>
+
+  <%= styled_form_with url: zakat_reviews_path(locale: locale_from_param), scope: :review, skip_default_ids: false,
+    class: "space-y-5", data: {
+      controller: "zakat-quotes",
+      action: "input->zakat-workspace#changed change->zakat-workspace#changed submit->zakat-workspace#checkEntry turbo:submit-start->zakat-workspace#busy turbo:submit-end->zakat-workspace#idle",
+      zakat_workspace_target: "form",
+      zakat_quotes_market_currencies_value: zakat_market_currencies.to_json,
+      zakat_quotes_url_value: metal_quotes_zakat_reviews_path(locale: locale_from_param)
+    } do |form| %>
+    <%= hidden_field_tag :workspace, "1" %>
+    <%= hidden_field_tag :pricing, "1" if params[:pricing] == "1" %>
+    <%= hidden_field_tag :assessment_date, @date.iso8601, data: { zakat_quotes_target: "date" } %>
+    <%= hidden_field_tag :reviewed_revision, @report&.revision %>
+
+    <%= render "workspace_metrics", workspace: @workspace %>
+
+    <% if params[:remember_account].present? %>
+      <%= render DS::Alert.new(variant: @remembered ? :success : :warning, live: :status,
+        message: t(@remembered ? "zakat.review_workspace.remembered" : "zakat.review_workspace.cannot_remember")) %>
+    <% end %>
+    <% if @needs_confirmation %>
+      <%= render DS::Alert.new(variant: :warning, live: :status, message: t("zakat.hawl.reconfirm")) %>
+    <% end %>
+    <% if @market_remembered %>
+      <%= render DS::Alert.new(variant: :success, live: :status, message: t("zakat.review_workspace.market_remembered")) %>
+    <% end %>
+
+    <div class="grid items-start gap-4 lg:grid-cols-3">
+      <%= render "workspace_issues", workspace: @workspace %>
+      <%= render DS::Card.new(class: "gap-4 min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-1", aria: { labelledby: "zakat-wealth-heading" }) do %>
+        <%= render "section_heading", title: t("zakat.review_workspace.wealth"), icon_name: "wallet", id: "zakat-wealth-heading" %>
+        <%= render "workspace_assets", workspace: @workspace %>
+        <%= render "workspace_distribution", distribution: @workspace.hawl_distribution %>
+        <% if @report&.hawl %>
+          <%= render DS::Disclosure.new(title: t("zakat.hawl.title"), class: "zakat-disclosure", id: "zakat-workspace-hawl") do %>
+            <%= render "hawl", report: @report %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <%= render DS::Disclosure.new(title: t("zakat.review_workspace.metals"), variant: :card_inset,
+      class: "zakat-disclosure", id: "zakat-metals") do %>
+      <%= render "workspace_metals", lots: @manual_lots || Array(@answers["metal_lots"]) %>
+    <% end %>
+
+    <% initial_evidence = params[:review_history] == "1" && params[:review_account].blank? %>
+    <% initial_prices = params[:pricing] == "1" %>
+    <%= render DS::Disclosure.new(title: t("zakat.review_workspace.advanced"), variant: :card_inset,
+      id: "zakat-advanced", class: "zakat-disclosure", open: initial_evidence || initial_prices) do %>
+      <div class="space-y-4">
+        <%= render DS::Disclosure.new(title: t("zakat.journey.date.title"), class: "zakat-disclosure", id: "zakat-prices", open: initial_prices) do %>
+          <%= render "journey_prices", form: form,
+            prices_url: metal_quotes_zakat_reviews_path(locale: locale_from_param, market: @market, date: @date.iso8601) %>
+          <% if @report&.calculation %>
+            <p class="privacy-sensitive text-sm text-secondary"><%= t("zakat.dashboard.nisab") %> <bdi><%= zakat_money(@report.calculation.gold_threshold, Current.family.currency) %></bdi></p>
+          <% end %>
+          <% unless Current.user.guest? %>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <%= render DS::Link.new(text: t("zakat.review_workspace.price_preferences"), variant: :ghost,
+                href: new_zakat_review_path(locale: locale_from_param, pricing: "1", date: @date.iso8601, market: @market),
+                data: { action: "zakat-workspace#changeDate" }) unless initial_prices %>
+              <%= render DS::Button.new(text: t("zakat.review_workspace.remember_market"), type: :submit, name: "remember_market",
+                value: "1", variant: :secondary, formnovalidate: true) if initial_prices %>
+            </div>
+          <% end %>
+        <% end %>
+        <%= render DS::Disclosure.new(title: t("zakat.journey.evidence.title"), class: "zakat-disclosure", id: "zakat-evidence", open: initial_evidence) do %>
+          <div class="space-y-3">
+            <%= render "evidence_fields", form: form, currency: Current.family.currency %>
+            <% if @report&.hawl&.fifo_used || @answers["fifo_confirmed"] == "1" %>
+              <%= render "journey_checkbox", form: form, field: :fifo_confirmed, checked: @answers["fifo_confirmed"] == "1",
+                label: t("zakat.hawl.fifo_confirmed") %>
+            <% end %>
+          </div>
+        <% end %>
+        <%= render "method" %>
+      </div>
+    <% end %>
+
+    <div class="sticky bottom-0 z-10 space-y-2 border-t border-primary bg-surface py-3">
+      <p hidden role="alert" class="text-sm font-medium text-warning" data-zakat-workspace-target="unfinished"><%= t("zakat.review_workspace.unfinished") %></p>
+      <p hidden role="status" class="text-sm text-secondary" data-zakat-workspace-target="stale"><%= t("zakat.journey.review.stale") %></p>
+      <% if @workspace.complete? && !Current.user.guest? %>
+        <%= render "journey_checkbox", form: form, field: :confirmed, checked: false, label: t("zakat.workspace.confirm_short"),
+          options: { required: true, aria: { describedby: "zakat-workspace-attestation" } } %>
+        <p id="zakat-workspace-attestation" class="text-sm text-secondary"><%= t("zakat.confirm") %></p>
+      <% else %>
+        <p class="text-sm font-medium text-warning"><%= t("zakat.review_workspace.incomplete") %></p>
+      <% end %>
+      <% unless Current.user.guest? %>
+        <div class="flex flex-wrap justify-end gap-2">
+          <%= render DS::Button.new(text: t("zakat.review_workspace.recalculate"), type: :submit, name: "preview", value: "1",
+            id: "zakat-workspace-recalculate", variant: :secondary, formnovalidate: true,
+            data: { turbo_submits_with: t("zakat.journey.review.loading") }) %>
+          <%= render DS::Button.new(text: t("zakat.review_workspace.draft"), type: :submit, name: "save_evidence", value: "1",
+            variant: :secondary, formnovalidate: true) %>
+          <%= render DS::Button.new(text: t("zakat.calculate"), type: :submit, disabled: !@workspace.complete?,
+            data: { zakat_workspace_target: "save", turbo_submits_with: t("zakat.journey.review.saving") }) %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <%= render DS::Link.new(text: t("zakat.review_workspace.legacy"), variant: :ghost,
+    href: new_zakat_review_path(locale: locale_from_param, flow: "wizard")) %>
+</section>

@@ -1,0 +1,25 @@
+<%# locals: (account:) %>
+<% if preview_features_enabled? && !Current.user.guest? && account.accountable_type.in?(ZakatReview::AccountFacts::CLASSIFIABLE_TYPES) %>
+  <% saved = ZakatReview::AccountFacts.new(Current.user).classification_on(account, Date.current) %>
+  <% values = @zakat_classification || saved.except("effective_on") %>
+  <% options = zakat_kinds(account).reject { |_, value| value.blank? } %>
+  <%= render DS::Disclosure.new(title: t("zakat.registration.title"), open: @zakat_classification.present?) do %>
+    <p class="mb-3 text-sm text-secondary"><%= t("zakat.registration.help") %></p>
+    <% if saved["effective_on"] %>
+      <p class="mb-3 text-sm text-secondary"><%= t("zakat.registration.saved_from", date: l(Date.iso8601(saved["effective_on"]))) %></p>
+    <% end %>
+    <%= fields_for :zakat_classification, nil, builder: StyledFormBuilder do |line| %>
+      <div class="space-y-3" data-controller="zakat-assets">
+        <%= line.select :kind, options, { selected: values["kind"], include_blank: t("zakat.journey.choose"), label: t("zakat.treatment") },
+          data: { zakat_assets_target: "kind", action: "change->zakat-assets#update" } %>
+        <%= line.date_field :effective_on, label: t("zakat.review_workspace.effective_from"),
+          value: values["effective_on"] || Date.current.iso8601, max: Date.current.iso8601 %>
+        <% if account.accountable_type == "OtherAsset" %>
+          <fieldset class="space-y-3" data-zakat-assets-target="fields" data-kinds="metal" <%= "hidden disabled" unless values["kind"] == "metal" %>>
+            <%= render "zakat_reviews/metal_details", line: line, lot: values, date: Date.current %>
+          </fieldset>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

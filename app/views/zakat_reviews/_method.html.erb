@@ -1,10 +1,11 @@
-<%= render DS::Disclosure.new(variant: :card, id: "zakat-rules", class: "scroll-mt-24") do |disclosure| %>
+<%= render DS::Disclosure.new(variant: :card, id: local_assigns.fetch(:id, "zakat-rules"), class: "zakat-disclosure scroll-mt-24") do |disclosure| %>
   <% disclosure.with_summary_content do %>
     <span class="flex items-center justify-between gap-3">
       <span class="flex items-center gap-2 font-semibold text-primary">
         <%= icon "book-open", size: "sm" %>
-        <%= t("zakat.rules") %>
+        <%= local_assigns[:dashboard] ? t("zakat.dashboard.method") : t("zakat.rules") %>
       </span>
+      <% if local_assigns[:dashboard] %><span class="ms-auto text-sm text-secondary"><%= t("zakat.rules") %></span><% end %>
       <%= icon "chevron-down", size: "sm", class: "[details[open]>summary_&]:rotate-180 motion-safe:transition-transform" %>
     </span>
   <% end %>

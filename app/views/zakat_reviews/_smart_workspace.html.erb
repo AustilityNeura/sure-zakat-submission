@@ -1,0 +1,124 @@
+<% smart = smart_review %>
+<% step = smart.stages.index(smart.stage) + 1 %>
+<% metal_editor = smart.stage == "metals" || smart.editor == :metals %>
+<section id="zakat-review-form" class="zakat-smart-step space-y-4" data-controller="zakat-smart-step zakat-workspace">
+  <div class="flex gap-1.5" role="progressbar" aria-label="<%= t("zakat.smart.progress") %>" aria-valuemin="1"
+    aria-valuemax="<%= smart.stages.size %>" aria-valuenow="<%= step %>">
+    <% smart.stages.each_index do |index| %>
+      <span class="h-1.5 flex-1 rounded-full <%= index < step ? "bg-success" : "bg-surface-inset" %>"></span>
+    <% end %>
+  </div>
+  <h3 class="text-xl font-bold text-primary sm:text-2xl" tabindex="-1" data-zakat-smart-step-target="heading"><%= t("zakat.smart.stages.#{smart.stage}") %></h3>
+
+  <% if smart.stage == "discover" %>
+    <p class="text-sm text-secondary"><%= t("zakat.smart.found", count: @workspace.assets.size) %></p>
+    <%= styled_form_with url: new_zakat_review_path, method: :get, class: "flex flex-wrap items-end gap-2",
+      data: { action: "submit->zakat-smart-step#changeDate" } do |date_form| %>
+      <%= hidden_field_tag :flow, "smart" %>
+      <%= hidden_field_tag :market, @market %>
+      <%= hidden_field_tag :from, params[:from] if params[:from].present? %>
+      <%= date_form.date_field :date, label: t("zakat.date"), value: @date.iso8601, max: Date.current.iso8601, required: true %>
+      <%= render DS::Button.new(text: t("zakat.review_workspace.change_date"), type: :submit, variant: :secondary) %>
+    <% end %>
+    <%= render DS::Disclosure.new(title: t("zakat.review_workspace.wealth")) do %>
+      <% metal_candidates = @workspace.metal_investment_ids %>
+      <ul class="divide-y divide-subdued text-sm">
+        <% @workspace.rows.each do |row| %>
+          <li class="flex flex-wrap justify-between gap-2 py-2">
+            <div>
+              <bdi><%= row.asset.account.name %></bdi>
+              <% if metal_candidates.include?(row.asset.account.id) %>
+                <p class="text-xs text-secondary"><%= t("zakat.smart.metal_investment") %></p>
+              <% elsif row.input["kind"].present? && row.input["kind"] != "unknown" %>
+                <p class="text-xs text-secondary"><%= zakat_treatment(row.input["kind"], investment: row.asset.account.investment?) %></p>
+              <% end %>
+            </div>
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-secondary"><%= t("zakat.review_workspace.states.#{row.state}") %></span>
+              <%= render DS::Button.new(text: t("zakat.journey.edit"), type: :submit, name: "smart_account", value: row.asset.account.id,
+                form: "zakat-smart-form", size: :sm, variant: :ghost, aria_label: t("zakat.review_workspace.edit_account", account: row.asset.account.name)) %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= render DS::Link.new(text: t("zakat.smart.open_workspace"), href: new_zakat_review_path(date: @date.iso8601, market: @market),
+      variant: :ghost, frame: :_top, data: { action: "click->zakat-smart-step#changeDate" }) %>
+  <% end %>
+
+  <% if @needs_confirmation %>
+    <%= render DS::Alert.new(variant: :warning, live: :status, message: t("zakat.hawl.reconfirm")) %>
+  <% end %>
+
+  <%= styled_form_with url: zakat_reviews_path, scope: :review, id: "zakat-smart-form", class: "space-y-4", data: {
+    turbo_frame: "_top", controller: "zakat-quotes", zakat_workspace_target: "form",
+    action: "input->zakat-smart-step#changed change->zakat-smart-step#changed submit->zakat-workspace#checkEntry",
+    zakat_quotes_market_currencies_value: zakat_market_currencies.to_json,
+    zakat_quotes_url_value: metal_quotes_zakat_reviews_path
+  } do |form| %>
+    <%= hidden_field_tag :workspace, "1" %>
+    <%= hidden_field_tag :smart, "1" %>
+    <%= hidden_field_tag :smart_changed, params[:smart_changed] == "1" ? "1" : "0", data: { zakat_smart_step_target: "changed" } %>
+    <%= hidden_field_tag :assessment_date, @date.iso8601, data: { zakat_quotes_target: "date" } %>
+    <%= hidden_field_tag :reviewed_revision, @report&.revision %>
+    <% smart.deferred.each do |key| %><%= hidden_field_tag "smart_deferred[]", key, id: nil %><% end %>
+
+    <% @workspace.inputs.each do |id, fields| %>
+      <% smart.account_fields(id, fields).each do |key, value| %>
+        <%= hidden_field_tag "accounts[#{id}][#{key}]", value, id: nil %>
+      <% end %>
+    <% end %>
+    <% smart.review_fields(@answers).each do |key, value| %>
+      <%= form.hidden_field key, value: value, id: nil %>
+    <% end %>
+    <%= form.hidden_field :market, value: @market, data: { zakat_quotes_target: "market" } if smart.editor != :prices && @answers["market"].blank? %>
+    <%= form.hidden_field :metal_quote, value: @metal_quote_token if @metal_quote_token && smart.editor != :prices %>
+    <% manual_lots = @manual_lots || [] %>
+    <% manual_lots = manual_lots.reject { |lot| lot["account_id"] == smart.account_id } if smart.editor == :registered_metal %>
+    <% if metal_editor %>
+      <% if smart.stage == "issues" %>
+        <p class="text-sm text-secondary"><%= t("zakat.issues.#{smart.issue.key}", default: t("zakat.review_workspace.needs_evidence")) %></p>
+      <% end %>
+      <%= render "zakat_reviews/workspace_metals", lots: manual_lots, simple: true %>
+    <% else %>
+      <% manual_lots.each_with_index do |lot, index| %>
+        <% lot.each do |key, value| %><%= hidden_field_tag "review[metal_lots][#{index}][#{key}]", value, id: nil %><% end %>
+      <% end %>
+    <% end %>
+
+    <% if smart.stage == "issues" && !metal_editor %>
+      <%= render "zakat_reviews/smart_issue", smart: smart, form: form %>
+    <% elsif smart.stage == "result" %>
+      <%= render "zakat_reviews/smart_result", form: form %>
+    <% end %>
+
+    <p hidden role="alert" class="text-sm text-warning" data-zakat-workspace-target="unfinished"><%= t("zakat.review_workspace.unfinished") %></p>
+    <div class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-container py-2">
+      <% unless smart.stage == "discover" %>
+        <%= render DS::Button.new(text: t("zakat.smart.back"), type: :submit, name: "smart_step",
+          value: smart.stage == "metals" ? "result" : "discover", variant: :secondary, formnovalidate: true) %>
+      <% end %>
+      <div class="ms-auto flex flex-wrap justify-end gap-2">
+        <% if smart.stage == "result" %>
+          <% if smart.deferred.any? %>
+            <%= render DS::Button.new(text: t("zakat.smart.continue_review"), type: :submit, name: "smart_step", value: "retry", variant: :ghost, formnovalidate: true) %>
+          <% end %>
+          <%= render DS::Button.new(text: t("zakat.smart.add_metals"), type: :submit, name: "smart_step", value: "metals", variant: :secondary, formnovalidate: true) %>
+          <% if @workspace.complete? %>
+            <%= render DS::Button.new(text: t("zakat.smart.save"), type: :submit) %>
+          <% elsif @workspace.saveable_evidence? %>
+            <%= render DS::Button.new(text: t("zakat.review_workspace.draft"), type: :submit, name: "save_evidence", value: "1", formnovalidate: true) %>
+          <% end %>
+        <% else %>
+          <% if smart.stage == "issues" && smart.issue.key != :edit_account %>
+            <%= render DS::Button.new(text: t("zakat.smart.review_later"), type: :submit, name: "defer_issue", value: smart.key,
+              variant: :ghost, formnovalidate: true) %>
+            <%= render DS::Button.new(text: t("zakat.smart.see_estimate"), type: :submit, name: "smart_step", value: "result",
+              variant: :ghost, formnovalidate: true) %>
+          <% end %>
+          <%= render DS::Button.new(text: t("zakat.smart.continue"), type: :submit, name: "smart_step", value: "issues") %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</section>

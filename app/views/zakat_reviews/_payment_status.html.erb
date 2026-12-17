@@ -1,0 +1,2 @@
+<% tone = { paid: :success, partial: :warning }.fetch(payment_status.state, :neutral) %>
+<%= render DS::Pill.new(label: t("zakat.payments.states.#{payment_status.state}"), tone: tone, marker: false) %>

@@ -3,6 +3,14 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  local_preview = ENV["SURE_LOCAL_PREVIEW"] == "1"
+
+  if local_preview
+    config.file_watcher = ActiveSupport::EventedFileUpdateChecker
+    # Keep health checks reusable even when normal development caching is off.
+    config.x.local_preview.health_cache = ActiveSupport::Cache::MemoryStore.new
+  end
+
   # In the development environment your application's code is reloaded any time
   # it changes. This slows down response time but is perfect for development
   # since you don't have to restart the web server when you make code changes.
@@ -35,8 +43,9 @@ Rails.application.configure do
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "local").to_sym
+  preview_port = ENV.fetch("SURE_DEV_PORT", "5173") if local_preview
   config.after_initialize do
-    ActiveStorage::Current.url_options = { host: "localhost", port: 3000 }
+    ActiveStorage::Current.url_options = { host: "localhost", port: preview_port || 3000 }
   end
 
   # Set Active Storage URL expiration time to 7 days
@@ -50,7 +59,7 @@ Rails.application.configure do
 
   config.action_mailer.perform_deliveries = true
 
-  config.action_mailer.default_url_options = { host: "localhost", port: ENV.fetch("PORT") { 3000 } }
+  config.action_mailer.default_url_options = { host: "localhost", port: preview_port || ENV.fetch("PORT", 3000) }
 
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log

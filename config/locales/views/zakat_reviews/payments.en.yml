@@ -1,0 +1,38 @@
+---
+en:
+  activerecord:
+    attributes:
+      zakat_payment:
+        amount: "Amount"
+        paid_on: "Payment date"
+    errors:
+      models:
+        zakat_payment:
+          attributes:
+            amount:
+              precision: "has more decimal places than the assessment currency allows"
+              exceeds_remaining: "cannot exceed what remains on this saved estimate"
+            paid_on:
+              future: "cannot be in the future"
+  zakat:
+    payments:
+      heading: "Zakat payments"
+      record: "Record payment"
+      recording: "Recording…"
+      recorded: "Zakat payment recorded."
+      instructions: "Enter the date and amount you already paid toward this assessment. You can record a partial payment."
+      amount: "Amount paid (%{currency})"
+      date: "Payment date"
+      history: "Payment history"
+      dashboard_remaining: "Remaining on today’s saved estimate"
+      dashboard_paid: "Payment recorded for this assessment date"
+      summary:
+        total: "Saved estimate"
+        paid: "Paid"
+        remaining: "Remaining"
+      states:
+        draft: "Facts saved"
+        none_due: "Nothing due"
+        paid: "Paid"
+        partial: "Partially paid"
+        unpaid: "Unpaid"

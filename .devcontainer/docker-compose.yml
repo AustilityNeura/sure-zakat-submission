@@ -19,6 +19,7 @@ services:
     build:
       context: ..
       dockerfile: .devcontainer/Dockerfile
+      target: development
     volumes:
       - ./.bashrc:/root/.bashrc:ro,cached
       - ..:/workspace:cached
@@ -37,6 +38,7 @@ services:
     build:
       context: ..
       dockerfile: .devcontainer/Dockerfile
+      target: development
     volumes:
       - ..:/workspace:cached
       - bundle_cache:/bundle

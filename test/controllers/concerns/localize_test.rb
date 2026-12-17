@@ -55,6 +55,43 @@ class LocalizeTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: /Configure your preferences/i
   end
 
+  test "Arabic uses the saved language preference across the website" do
+    user = users(:family_admin)
+    user.family.update!(locale: "ar")
+    user.update!(locale: nil)
+    sign_in user
+
+    get settings_preferences_path(locale: "ar"), headers: { "Accept-Language" => "ar-JO,ar;q=0.9" }
+    assert_response :success
+    assert_select "html[lang=en][dir=ltr]"
+    assert_select "style[data-arabic-font]", count: 0
+    assert_nil user.reload.locale
+
+    patch user_path(user), params: { user: { locale: "ar", redirect_to: "preferences" } }
+    assert_redirected_to settings_preferences_path
+    follow_redirect!
+    assert_response :success
+    assert_select "html[lang=ar][dir=rtl]"
+    assert_select "h1", text: I18n.t("settings.preferences.show.page_title", locale: :ar, fallback: false)
+    assert_select "select[name='user[locale]'] option[value=ar][selected]"
+    assert_select "style[data-arabic-font][data-turbo-track=reload]", count: 1
+
+    [ root_path, accounts_path, transactions_path, reports_path(locale: "en") ].each do |path|
+      get path, headers: { "Accept-Language" => "en" }
+      assert_response :success
+      assert_select "html[lang=ar][dir=rtl]"
+      assert_select "style[data-arabic-font][data-turbo-track=reload]", count: 1
+    end
+    assert_select "nav a[href=?]", transactions_path,
+      text: I18n.t("layouts.application.nav.transactions", locale: :ar, fallback: false)
+
+    patch user_path(user), params: { user: { locale: "en", redirect_to: "preferences" } }
+    assert_redirected_to settings_preferences_path
+    follow_redirect!
+    assert_select "html[lang=en][dir=ltr]"
+    assert_select "style[data-arabic-font]", count: 0
+  end
+
   test "falls back to default timezone and logs a warning when family timezone is unrecognized" do
     user = users(:family_admin)
     # A deliberately nonexistent zone name, standing in for a stale/renamed IANA

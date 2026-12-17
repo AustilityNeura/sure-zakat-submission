@@ -1,0 +1,15 @@
+<% if distribution.any? %>
+  <dl class="grid gap-3 border-t border-primary pt-3 sm:grid-cols-3">
+    <% tones = { mature: :success, pending: :info, unresolved: :warning } %>
+    <% distribution.each do |key, percentage| %>
+      <% label = t("zakat.review_workspace.metrics.#{key}") %>
+      <div class="space-y-1">
+        <dt class="text-sm text-secondary"><%= label %></dt>
+        <dd class="privacy-sensitive flex items-center gap-2">
+          <%= render "progress_bar", percentage: percentage, tone: tones.fetch(key), label: label %>
+          <bdi class="text-sm tabular-nums"><%= number_to_percentage(percentage, precision: 0) %></bdi>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+<% end %>

@@ -26,6 +26,8 @@ module Localize
       return if locale.blank?
 
       locale_sym = locale.to_sym
+      return if locale_sym == :ar && web_page_request?
+
       locale_sym if I18n.available_locales.include?(locale_sym)
     end
 
@@ -37,8 +39,10 @@ module Localize
       return unless I18n.available_locales.include?(locale_sym)
 
       # Auto-save detected locale to user profile (once per user, not per session)
-      if Current.user.present? && Current.user.locale.blank?
-        Current.user.update_column(:locale, locale_sym.to_s)
+      user = Current.user
+      if locale_sym != :ar && user && user.locale.blank?
+        updated = User.where(id: user.id, locale: nil).update_all(locale: locale_sym.to_s)
+        user.locale = locale_sym.to_s if updated == 1
       end
 
       locale_sym
@@ -96,6 +100,8 @@ module Localize
     def supported_locales
       @supported_locales ||= LanguagesHelper::SUPPORTED_LOCALES.each_with_object({}) do |locale, locales|
         normalized = normalize_locale(locale)
+        next if normalized == "ar" && web_page_request?
+
         locales[normalized.downcase] = normalized
       end
     end
@@ -108,7 +114,14 @@ module Localize
       return unless params[:locale].is_a?(String) && params[:locale].present?
 
       locale = params[:locale].to_sym
+      # Arabic pages follow the saved language preference, including visits from old links.
+      return if web_page_request? && (locale == :ar || locale_from_user == :ar)
+
       locale if I18n.available_locales.include?(locale)
+    end
+
+    def web_page_request?
+      request.format.symbol.in?([ :html, :turbo_stream ])
     end
 
     def switch_timezone(&action)

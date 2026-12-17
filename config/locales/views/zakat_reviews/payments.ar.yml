@@ -1,0 +1,38 @@
+---
+ar:
+  activerecord:
+    attributes:
+      zakat_payment:
+        amount: "المبلغ"
+        paid_on: "تاريخ الدفع"
+    errors:
+      models:
+        zakat_payment:
+          attributes:
+            amount:
+              precision: "يحتوي على منازل عشرية أكثر مما تسمح به عملة التقدير"
+              exceeds_remaining: "لا يمكن أن يتجاوز المتبقي من التقدير المحفوظ"
+            paid_on:
+              future: "لا يمكن أن يكون في المستقبل"
+  zakat:
+    payments:
+      heading: "دفعات الزكاة"
+      record: "تسجيل دفعة"
+      recording: "جارٍ التسجيل…"
+      recorded: "تم تسجيل دفعة الزكاة."
+      instructions: "أدخل تاريخ الدفع والمبلغ الذي دفعته عن هذا التقدير. يمكنك تسجيل دفعة جزئية."
+      amount: "المبلغ المدفوع (%{currency})"
+      date: "تاريخ الدفع"
+      history: "سجل الدفعات"
+      dashboard_remaining: "المتبقي من تقدير اليوم المحفوظ"
+      dashboard_paid: "تم تسجيل دفعة لهذا التقدير"
+      summary:
+        total: "التقدير المحفوظ"
+        paid: "المدفوع"
+        remaining: "المتبقي"
+      states:
+        draft: "البيانات محفوظة"
+        none_due: "لا مبلغ مستحق"
+        paid: "مدفوع"
+        partial: "مدفوع جزئيًا"
+        unpaid: "غير مدفوع"

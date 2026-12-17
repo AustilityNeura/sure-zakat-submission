@@ -184,6 +184,20 @@ class SidekiqHealthTest < ActiveSupport::TestCase
     end
   end
 
+  test "reuses and expires the local preview health when Rails caching is off" do
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::NullStore.new)
+    Rails.configuration.x.local_preview.stubs(:health_cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    stub_sidekiq(processes: [ fresh_process ], queues: [ fake_queue ])
+
+    assert SidekiqHealth.current.healthy?
+
+    stub_sidekiq(processes: [], queues: [])
+    assert SidekiqHealth.current.healthy?
+
+    SidekiqHealth.expire_cache!
+    assert_equal :no_worker_processes, SidekiqHealth.current.reason
+  end
+
   private
     # Stubs Rails.cache with an in-process MemoryStore for the duration
     # of the block so cache hit/miss behavior is actually exercised —

@@ -493,6 +493,7 @@ Rails.application.routes.draw do
   resources :zakat_reviews, only: %i[index new create show] do
     get :asset_choices, on: :collection
     get :metal_quotes, on: :collection
+    resources :payments, only: :create, controller: :zakat_payments
   end
   resources :reports, only: %i[index] do
     patch :update_preferences, on: :collection

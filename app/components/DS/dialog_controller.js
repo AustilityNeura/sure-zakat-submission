@@ -84,6 +84,7 @@ export default class extends Controller {
   }
 
   close() {
+    if (this.dispatch("before-close", { cancelable: true }).defaultPrevented) return;
     this.element.close();
     // Now as well as on the close event: a reload-on-close visit can cache
     // the page before that event fires.

@@ -1,0 +1,22 @@
+<% tone = zakat_portion_tone(portion, @dashboard.date) %>
+<div class="grid min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(5rem,1fr)_auto]">
+  <div class="flex min-w-0 items-center gap-2">
+    <%= icon "wallet", size: "sm", class: "shrink-0 text-secondary" %>
+    <span class="min-w-0 wrap-anywhere text-sm font-semibold text-primary"><bdi><%= zakat_portion_name(portion) %></bdi></span>
+  </div>
+  <p class="text-end text-sm font-semibold tabular-nums <%= "privacy-sensitive" if portion.amount %>">
+    <bdi><%= portion.amount ? zakat_money(portion.amount, portion.currency) : t("zakat.dashboard.unavailable") %></bdi>
+  </p>
+  <div class="flex min-w-0 items-center gap-2">
+    <%= render "progress_bar", percentage: portion.progress, tone: tone,
+      label: t("zakat.dashboard.progress", name: zakat_portion_name(portion)) %>
+    <% if portion.progress %>
+      <span class="text-xs font-medium tabular-nums text-secondary"><bdi><%= number_to_percentage(portion.progress, precision: 0) %></bdi></span>
+    <% end %>
+  </div>
+  <div class="justify-self-end">
+    <%= render DS::Pill.new(label: portion.matures_on && portion.status == :pending ?
+      zakat_days_remaining(portion.matures_on, @dashboard.date) : t("zakat.dashboard.status.#{portion.status}"),
+      tone: tone, marker: false) %>
+  </div>
+</div>

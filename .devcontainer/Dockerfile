@@ -1,5 +1,5 @@
 ARG RUBY_VERSION=3.4.13
-FROM ruby:${RUBY_VERSION}-slim-bookworm
+FROM ruby:${RUBY_VERSION}-slim-bookworm AS development
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -34,3 +34,20 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
   && rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 WORKDIR /workspace
+
+FROM development AS local-preview
+
+COPY .ruby-version Gemfile Gemfile.lock package.json package-lock.json ./
+RUN BUNDLE_FROZEN=true bundle install && npm ci
+
+COPY app app
+COPY bin bin
+COPY config config
+COPY db db
+COPY design design
+COPY lib lib
+COPY public public
+COPY vendor vendor
+COPY config.ru Procfile.preview Rakefile vite.config.mjs ./
+
+RUN mkdir -p storage tmp/pids

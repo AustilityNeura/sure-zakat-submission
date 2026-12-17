@@ -1,12 +1,12 @@
-<%# locals: (line:, field:, value:, open:, currency: nil, date_limit: nil, movement_options: nil, source_options: nil, treatment_options: nil) %>
+<%# locals: (line:, field:, value:, open:, currency: nil, date_limit: nil, movement_options: nil, source_options: nil, treatment_options: nil, preferred_entry: nil) %>
 <%= render DS::Disclosure.new(title: t("zakat.journey.history.#{field}.title"), align: :left, open: open,
-  data: { history_editor: field }, body_class: "space-y-3 p-3") do %>
+  class: "zakat-disclosure", id: line.field_id(field, :editor), data: { history_editor: field }, body_class: "space-y-3 p-3") do %>
   <p class="text-sm text-secondary"><%= t("zakat.journey.history.#{field}.hint") %></p>
   <%= line.hidden_field field, value: value, data: { history_input: true } %>
   <ul class="divide-y divide-primary text-sm" aria-live="polite" data-history-list></ul>
   <% if movement_options.nil? || movement_options.any? %>
     <% if movement_options.present? %>
-      <%= render DS::Select.new(form: line, method: "#{field}_movement", items: movement_options, scoped_ids: true, searchable: true,
+      <%= render DS::Select.new(form: line, method: "#{field}_movement", items: movement_options, selected: preferred_entry, scoped_ids: true, searchable: true,
         label: t("zakat.journey.history.#{field}.movement"), placeholder: t("zakat.journey.choose"), search_placeholder: t("zakat.journey.history.search"),
         html_options: { name: "", data: { history_movement: true, zakat_history_draft: true,
           action: "change->zakat-history#limitDate" } }) %>

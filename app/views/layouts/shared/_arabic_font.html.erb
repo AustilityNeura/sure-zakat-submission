@@ -1,0 +1,27 @@
+<style data-turbo-track="reload" data-arabic-font>
+  @font-face {
+    font-family: Tajawal;
+    src: url("<%= asset_path("tajawal/Tajawal-Regular.ttf") %>") format("truetype");
+    font-display: swap;
+    font-weight: 400;
+  }
+
+  @font-face {
+    font-family: Tajawal;
+    src: url("<%= asset_path("tajawal/Tajawal-Medium.ttf") %>") format("truetype");
+    font-display: swap;
+    font-weight: 500;
+  }
+
+  @font-face {
+    font-family: Tajawal;
+    src: url("<%= asset_path("tajawal/Tajawal-Bold.ttf") %>") format("truetype");
+    font-display: swap;
+    font-weight: 700;
+  }
+
+  html:lang(ar) {
+    --font-sans: Tajawal, Geist, system-ui, sans-serif;
+    font-family: var(--font-sans);
+  }
+</style>

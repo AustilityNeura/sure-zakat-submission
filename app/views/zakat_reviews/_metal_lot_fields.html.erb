@@ -1,5 +1,12 @@
+<%# locals: (lot:, index:, simple: false, removable: true) %>
 <fieldset class="space-y-3 rounded-lg border border-primary p-3">
   <%= fields_for "review[metal_lots][#{index}]", nil, builder: StyledFormBuilder do |line| %>
+    <% if simple %>
+      <%= line.hidden_field :unit, value: "g" %>
+      <%= line.hidden_field :label, value: lot["label"] if lot["label"].present? %>
+      <%= line.hidden_field :account_id, value: lot["account_id"] if lot["account_id"].present? %>
+      <%= render "zakat_reviews/metal_details", line: line, lot: lot, date: @date %>
+    <% else %>
     <div class="grid min-w-0 gap-3 sm:grid-cols-2">
       <%= line.select :metal, zakat_options(ZakatReview::MetalLots::METALS, "metals"),
         { include_blank: true, selected: lot["metal"], label: t("zakat.coverage.metal") } %>
@@ -20,6 +27,7 @@
       <div class="sm:col-span-2"><%= line.select :account_id, account_options, { include_blank: true, selected: lot["account_id"], label: t("zakat.coverage.metal_account") } %></div>
       <div class="sm:col-span-2"><%= line.text_area :disposals, label: t("zakat.coverage.disposals"), value: lot["disposals"], rows: 2, dir: "ltr", maxlength: 12000 %></div>
     </div>
-    <%= render DS::Button.new(text: t("zakat.coverage.remove_metal"), variant: :ghost, type: "button", data: { action: "zakat-metals#remove" }) %>
+    <% end %>
+    <%= render DS::Button.new(text: t("zakat.coverage.remove_metal"), variant: :ghost, type: "button", data: { action: "zakat-metals#remove" }) if removable %>
   <% end %>
 </fieldset>

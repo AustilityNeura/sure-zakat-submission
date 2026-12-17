@@ -1,0 +1,14 @@
+<%# locals: (lots:, simple: false) %>
+<fieldset class="space-y-3" data-controller="zakat-metals">
+  <% if @legacy_metals %><%= render DS::Alert.new(variant: :warning, message: t("zakat.coverage.legacy_metals")) %><% end %>
+  <div class="space-y-3" data-zakat-metals-target="rows">
+    <% lots.each_with_index do |lot, index| %>
+      <%= render "zakat_reviews/metal_lot_fields", lot: lot, index: index,
+        simple: simple && lot["account_id"].blank? && lot["unit"].in?([nil, "g"]) %>
+    <% end %>
+  </div>
+  <template data-zakat-metals-target="template">
+    <%= render "zakat_reviews/metal_lot_fields", lot: {}, index: "__INDEX__", simple: simple %>
+  </template>
+  <%= render DS::Button.new(text: t(simple ? "zakat.smart.add_metals" : "zakat.coverage.add_metal"), variant: :secondary, data: { action: "zakat-metals#add" }) %>
+</fieldset>

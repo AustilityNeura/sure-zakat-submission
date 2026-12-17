@@ -27,8 +27,9 @@ class ZakatReviewsTest < ApplicationSystemTestCase
     visit root_path
     click_link I18n.t("zakat.title", locale: :en)
     assert_current_path zakat_reviews_path, wait: 45
-    click_link I18n.t("zakat.start", locale: :en)
-    assert_current_path new_zakat_review_path, wait: 45
+    click_link I18n.t("zakat.dashboard.new_estimate", locale: :en)
+    click_link I18n.t("zakat.review_workspace.legacy", locale: :en)
+    assert_current_path new_zakat_review_path(flow: "wizard"), wait: 45
     find("input[name=assessment_date]").set(date)
     assert_selector "[data-zakat-international-prices] bdi", text: "100 USD"
     assert_no_selector "#market_trigger"
@@ -69,7 +70,7 @@ class ZakatReviewsTest < ApplicationSystemTestCase
       click_link I18n.t("zakat.title", locale: :ar)
     end
     assert_current_path zakat_reviews_path, wait: 45
-    visit new_zakat_review_path(locale: :ar)
+    visit new_zakat_review_path(locale: :ar, flow: "wizard")
     find("input[name=assessment_date]").set(date)
     click_button I18n.t("zakat.journey.next", locale: :ar)
     assert_selector "html[dir=rtl]"

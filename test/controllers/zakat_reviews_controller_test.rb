@@ -37,7 +37,51 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
+  test "opens the dashboard wizard and asks only for missing ownership" do
+    travel_to @date.in_time_zone.noon
+    @user.update!(locale: "ar")
+    User.any_instance.stubs(:accessible_accounts).returns(Account.where(id: @account.id))
+    ZakatReview::MetalQuote.stubs(:international).returns(nil)
+
+    get new_zakat_review_path(flow: "smart"), headers: { "Turbo-Frame" => "zakat-wizard" }
+    assert_response :success
+    assert_select "turbo-frame#zakat-wizard dialog"
+    assert_select "h3", text: I18n.t("zakat.smart.stages.discover", locale: :ar)
+    assert_select "input[type=radio]", count: 0
+
+    payload = @params.deep_merge(workspace: "1", smart: "1", smart_step: "issues", accounts: { @account.id => { share: "" } })
+    post zakat_reviews_path, params: payload, as: :turbo_stream
+    assert_response :success
+    assert_select "turbo-stream[target=zakat-review-form] template" do
+      assert_select "input[type=radio][name=?]", "accounts[#{@account.id}][ownership_choice]", count: 3
+      assert_select "fieldset[hidden][disabled] input[type=number][name=?]", "accounts[#{@account.id}][share]"
+      assert_select "[data-controller=zakat-metals]", count: 0
+    end
+  end
+
+  test "skips straight to the estimate and saves the reviewed result when the dated facts are complete" do
+    travel_to @date.in_time_zone.noon
+    @user.family.update!(currency: "USD")
+    User.any_instance.stubs(:accessible_accounts).returns(Account.where(id: @account.id))
+    payload = @params.merge(workspace: "1", smart: "1")
+    post zakat_reviews_path, params: payload.merge(smart_step: "issues"), as: :turbo_stream
+    assert_response :success
+    assert_select "h3", text: I18n.t("zakat.smart.stages.result")
+    assert_select "dd bdi", text: "225 USD"
+    assert_select "input[name='review[confirmed]'][required]"
+    assert_select "[data-controller=zakat-metals]", count: 0
+    revision = css_select("input[name=reviewed_revision]").first["value"]
+
+    assert_difference("ZakatReview.count", 1) do
+      post zakat_reviews_path, params: payload.merge(reviewed_revision: revision)
+    end
+    review = ZakatReview.find_by!(user: @user)
+    assert_redirected_to zakat_review_path(review)
+    assert_equal 225, review.snapshot["total"].to_d
+  end
+
   test "saves a dated review, then reports a correction without changing the saved total" do
+    ZakatReview::MetalQuote.stubs(:international).returns(nil)
     get new_zakat_review_path
     assert_response :success
     assert_select "#zakat-review-heading"
@@ -59,9 +103,11 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     get zakat_review_path(review)
     assert_select "h2", text: I18n.t("zakat.coverage.subtotal")
     assert_select "#zakat-comparison-heading", count: 0
-    get zakat_review_path(review, locale: "ar")
+    @user.update!(locale: "ar")
+    get zakat_review_path(review)
     assert_select "section[aria-labelledby=zakat-estimate-heading] dd bdi", text: "2.5%"
     assert_select "#zakat-breakdown table tbody tr", count: 1
+    @user.update!(locale: "en")
     add_transaction(@date - 1, 700, "Backdated expense")
     @balance.update!(start_cash_balance: 8300, balance: 8300)
     get zakat_review_path(review)
@@ -78,6 +124,59 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     review.update!(snapshot: review.snapshot.except("cash_summary"))
     get zakat_review_path(review)
     assert_select "section[aria-labelledby=zakat-comparison-heading] td", text: I18n.t("zakat.comparison.not_saved"), count: 2
+  end
+
+  test "prepares the workspace from reviewed facts and saves the same result as the guided review" do
+    travel_to @date.in_time_zone.noon
+    @user.family.update!(currency: "USD")
+    User.any_instance.stubs(:accessible_accounts).returns(Account.where(id: @account.id))
+    ZakatReview::MetalQuote.stubs(:international).returns(nil)
+    analyze
+    post zakat_reviews_path, params: @params
+    original = ZakatReview.find_by!(user: @user)
+
+    @user.update!(locale: "ar")
+    get new_zakat_review_path(from: original.id, market: "PS")
+    assert_response :success
+    assert_select "html[lang=ar][dir=rtl]"
+    assert_select "#zakat-review-heading", text: I18n.t("zakat.review_workspace.title", locale: :ar)
+    assert_select "input[name='assessment_date'][value=?]", @date.iso8601
+    assert_select "option[value=sole][selected]"
+    assert_select "main dd bdi", text: "225 USD"
+
+    revision = css_select("input[name=reviewed_revision]").first["value"]
+    submit = @params.merge(workspace: "1", reviewed_revision: revision, review: @params[:review].except(:cash_pool_complete))
+    assert_difference("ZakatReview.count", 1) { post zakat_reviews_path, params: submit }
+    saved = ZakatReview.where.not(id: original.id).sole
+    assert_equal original.snapshot.values_at("total", "cash_summary"), saved.snapshot.values_at("total", "cash_summary")
+
+    other_date = @date - 1
+    get new_zakat_review_path(date: other_date.iso8601, from: saved.id)
+    assert_response :success
+    assert_select "input[name='assessment_date'][value=?]", other_date.iso8601
+    assert_select "option[value=sole][selected]", count: 0
+  end
+
+  test "requires ownership or a visible exclusion and can save incomplete workspace evidence" do
+    travel_to @date.in_time_zone.noon
+    @user.family.update!(currency: "USD")
+    ZakatReview::MetalQuote.stubs(:international).returns(nil)
+    get new_zakat_review_path
+    assert_response :success
+    assert_select "#zakat-workspace-issues-heading"
+    assert_select "a[href=?]", "#zakat-account-#{@account.id}"
+    assert_select "#zakat-account-#{@account.id} option[value=sole][selected]", count: 0
+
+    submitted = @params.merge(workspace: "1", accounts: { @account.id => { kind: "excluded" } })
+    post zakat_reviews_path, params: submitted.merge(preview: "1"), as: :turbo_stream
+    assert_response :success
+    assert_includes response.body, I18n.t("zakat.review_workspace.states.excluded")
+    assert_difference("ZakatReview.count", 1) do
+      post zakat_reviews_path, params: submitted.merge(save_evidence: "1")
+    end
+    draft = ZakatReview.find_by!(user: @user)
+    assert_equal({ "kind" => "excluded" }, draft.answers.dig("workspace_accounts", @account.id))
+    assert_nil draft.snapshot["total"]
   end
 
   test "lists only accessible records through the assessment date with their native values" do
@@ -103,7 +202,8 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[data-choice=?]", "account-#{private_account.id}", count: 0
     assert_no_match(/71,000|82,000/, response.body)
 
-    get asset_choices_zakat_reviews_path, params: { date: (@date + 1).iso8601, locale: "ar" }
+    @user.update!(locale: "ar")
+    get asset_choices_zakat_reviews_path, params: { date: (@date + 1).iso8601 }
     assert_response :success
     assert_select "input[data-choice=?]", "account-#{future.id}"
     assert_includes response.body, I18n.t("zakat.journey.assets.last_record", date: I18n.l(@date - 1, format: :long, locale: :ar), locale: :ar)
@@ -122,7 +222,8 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     credit = add_transaction(@date, -1000, "Transfer from checking", account: brokerage)
     Transfer.create!(outflow_transaction: debit.entryable, inflow_transaction: credit.entryable, status: "confirmed")
 
-    get new_zakat_review_path(locale: :ar)
+    @user.update!(locale: "ar")
+    get new_zakat_review_path(flow: "wizard")
     assert_response :success
     assert_select "section[data-step=?]", "account-#{brokerage.id}" do
       assert_select "input[name=?][data-zakat-kind]", "accounts[#{brokerage.id}][kind]"
@@ -130,6 +231,7 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "input[role=switch][name=?]", "accounts[#{brokerage.id}][cash_available]"
     assert_select "input[name=?]", "accounts[#{brokerage.id}][recent]", count: 0
+    @user.update!(locale: "en")
 
     @params[:accounts][brokerage.id].delete(:cash_available)
     analyze
@@ -206,14 +308,16 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     stub_request(:get, ZakatReview::MetalQuote::Jordan::PAGE)
       .to_return(body: Rails.root.join("test/fixtures/files/zakat_jordan_gold.html").read)
 
-    get new_zakat_review_path(locale: :ar, market: "JO")
+    @user.update!(locale: "ar")
+    get new_zakat_review_path(market: "JO", flow: "wizard")
     assert_response :success
-    path = metal_quotes_zakat_reviews_path(locale: :ar, market: "JO", date: @date.iso8601)
+    path = metal_quotes_zakat_reviews_path(market: "JO", date: @date.iso8601)
     assert_select "turbo-frame[src=?]", path
     get path
     assert_response :success
     assert_select "a[href=?]", ZakatReview::MetalQuote::Jordan::URL, text: ZakatReview::MetalQuote::Jordan::SOURCE
     token = css_select("input[name='review[metal_quote]']").first["value"]
+    @user.update!(locale: "en")
 
     silver = { metal: "silver", weight: "600", unit: "g", purity: "100", purity_unit: "percent", purpose: "savings",
       acquisition_method: "purchase", acquired_on: @opening.iso8601 }
@@ -234,7 +338,7 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", ZakatReview::MetalQuote::Jordan::URL
     assert_select "h2", text: I18n.t("zakat.provisional"), count: 0
     assert_equal [ "JO", "USD", BigDecimal("240") ], [ review.reload.answers["market"], review.currency, review.snapshot["total"].to_d ]
-    get new_zakat_review_path
+    get new_zakat_review_path(flow: "wizard")
     assert_select "input[name='review[market]'][value='international']"
     assert_requested :get, ZakatReview::MetalQuote::Jordan::PAGE, times: 1
   end
@@ -264,13 +368,15 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     }.to_json)
     ExchangeRate.insert_all((@opening...@date).map { |day| { from_currency: "XAU", to_currency: "USD", date: day, rate: "3110.34768" } })
 
-    get new_zakat_review_path(locale: :ar)
+    @user.update!(locale: "ar")
+    get new_zakat_review_path
     assert_select "input[name='review[market]'][value='international']"
     assert_select "#market_trigger", count: 0
-    get metal_quotes_zakat_reviews_path(locale: :ar, date: @date.iso8601)
+    get metal_quotes_zakat_reviews_path(date: @date.iso8601)
     assert_response :success
     assert_select "[data-zakat-international-prices] dd bdi", text: "100 USD"
     token = css_select("input[name='review[metal_quote]']").first["value"]
+    @user.update!(locale: "en")
 
     @params[:review] = { confirmed: "1", metal_quote: token }
     analyze
@@ -281,6 +387,31 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "international", "wholesale_bid", "Standard Bullion" ], saved.answers.dig("metal_quote", "records", "gold").values_at("type", "basis", "source")
     get zakat_review_path(saved)
     assert_select "#zakat-comparison-heading", count: 0
+
+    get zakat_reviews_path
+    assert_response :success
+    assert_select "main dl dd bdi", text: "225 USD"
+    assert_select "#zakat-hawl-dialog [data-status=mature] progress[value='100']", count: 1
+    assert_select "#zakat-nisab-indicator", text: /Reviewed wealth meets Nisab/
+    assert_select "#zakat-nisab-indicator progress[value='100']"
+    assert_select "#zakat-nisab-indicator bdi", text: "105%"
+    assert_select "#zakat-nisab-indicator bdi", text: "0 USD"
+
+    add_transaction(@date - 1, 700, "Backdated expense")
+    @balance.update!(start_cash_balance: 8300, balance: 8300)
+    @user.update!(locale: "ar")
+    get zakat_reviews_path
+    assert_response :success
+    assert_select "html[lang=ar][dir=rtl]"
+    assert_select "#zakat-hawl-dialog [data-status=mature]", count: 0
+    assert_select "#zakat-nisab-indicator", text: /#{I18n.t("zakat.dashboard.nisab_indicator.unverified", locale: :ar)}/
+    assert_select "#zakat-nisab-indicator progress", count: 0
+
+    User.any_instance.stubs(:accessible_accounts).returns(Account.where(id: @account.id))
+    get zakat_reviews_path
+    assert_select "#zakat-nisab-indicator progress[value='97']"
+    assert_select "#zakat-nisab-indicator bdi", text: "200 USD"
+    assert_equal 225, saved.reload.snapshot.fetch("total").to_d
   end
 
   test "refuses access to a stored review after its account is no longer visible" do
@@ -352,6 +483,7 @@ class ZakatReviewsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "saves incomplete facts privately and reuses them in a new assessment" do
+    ZakatReview::MetalQuote.stubs(:international).returns(nil)
     @params[:review][:metal_lots] = [ { metal: "gold", weight: "90", unit: "g", purity: "24", purity_unit: "karat", purpose: "savings" } ]
     assert_difference("ZakatReview.count", 1) do
       post zakat_reviews_path, params: @params.merge(save_evidence: "1")

@@ -47,6 +47,7 @@ module AccountableResource
         opening_balance_date: opening_balance_date
       )
       @account.lock_saved_attributes!
+      save_zakat_classification!
     end
     apply_logo_choice
 
@@ -130,6 +131,7 @@ module AccountableResource
         # `update!`, and a raise there after the commit left the balance and the
         # attributes above in place behind a failed request.
         @account.lock_saved_attributes!
+        save_zakat_classification!
 
         true
       rescue ActiveRecord::RecordInvalid => e
@@ -164,6 +166,18 @@ module AccountableResource
   end
 
   private
+    def save_zakat_classification!
+      return unless preview_features_enabled? && !Current.user.guest?
+      return unless @account.accountable_type.in?(ZakatReview::AccountFacts::CLASSIFIABLE_TYPES)
+
+      @zakat_classification = params.permit(zakat_classification: [ :kind, :effective_on, *ZakatReview::AccountFacts::METAL_FIELDS ])
+        .fetch(:zakat_classification, {}).to_h
+      return if ZakatReview::AccountFacts.new(Current.user).save_classification(@account, @zakat_classification)
+
+      @account.errors.add(:base, t("zakat.registration.invalid"))
+      raise ActiveRecord::RecordInvalid, @account
+    end
+
     # Hook for subclasses to serialize persistence. The default takes no lock;
     # loans override it, leaving rendering and redirects outside the lock.
     def with_account_update_lock

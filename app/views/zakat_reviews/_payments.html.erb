@@ -1,0 +1,66 @@
+<%= turbo_frame_tag "zakat-payment-panel", class: "block scroll-mt-6" do %>
+  <%= render DS::Card.new(class: "gap-4", aria: { labelledby: "zakat-payment-heading" }) do %>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <%= render "zakat_reviews/section_heading", title: t("zakat.payments.heading"), id: "zakat-payment-heading", icon_name: "circle-check" %>
+      <%= render "zakat_reviews/payment_status", payment_status: payment_status %>
+    </div>
+
+    <% if payment_status.total %>
+      <dl class="grid grid-cols-2 gap-3 rounded-lg bg-surface-inset p-3 sm:grid-cols-3">
+        <% { total: payment_status.total, paid: payment_status.paid, remaining: payment_status.remaining }.each do |key, amount| %>
+          <div class="min-w-0">
+            <dt class="text-sm text-secondary"><%= t("zakat.payments.summary.#{key}") %></dt>
+            <dd class="privacy-sensitive wrap-anywhere font-semibold tabular-nums"><bdi><%= zakat_money(amount, review.currency) %></bdi></dd>
+          </div>
+        <% end %>
+      </dl>
+    <% end %>
+
+    <% if recorded %>
+      <%= render DS::Alert.new(variant: :success, live: :status, message: t("zakat.payments.recorded")) %>
+    <% end %>
+
+    <% if payments.any? %>
+      <ul class="divide-y divide-subdued" aria-label="<%= t("zakat.payments.history") %>">
+        <% payments.each do |receipt| %>
+          <li class="flex flex-wrap justify-between gap-2 py-2 text-sm">
+            <%= tag.time l(receipt.paid_on, format: :long), datetime: receipt.paid_on.iso8601, class: "text-secondary" %>
+            <bdi class="privacy-sensitive font-medium tabular-nums"><%= zakat_money(receipt.amount, review.currency) %></bdi>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <% if payment_status.recordable? && !Current.user.guest? %>
+      <%= render DS::Disclosure.new(variant: :card_inset, class: "zakat-disclosure", open: expanded || payment.errors.any?) do |disclosure| %>
+        <% disclosure.with_summary_content do %>
+          <span class="flex items-center justify-between gap-2 font-medium">
+            <span class="flex items-center gap-2">
+              <%= icon "plus", size: "sm" %>
+              <%= t("zakat.payments.record") %>
+            </span>
+            <%= icon "chevron-down", size: "sm", class: "[details[open]>summary_&]:rotate-180 motion-safe:transition-transform motion-safe:duration-150" %>
+          </span>
+        <% end %>
+        <%= styled_form_with model: payment, url: zakat_review_payments_path(review, locale: locale_from_param),
+          class: "space-y-3", data: { turbo_frame: "zakat-payment-panel" } do |form| %>
+          <%= form.hidden_field :request_id %>
+          <p class="text-sm text-secondary"><%= t("zakat.payments.instructions") %></p>
+          <% if payment.errors.any? %>
+            <%= render DS::Alert.new(variant: :warning, message: payment.errors.full_messages.to_sentence) %>
+          <% end %>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <%= form.number_field :amount, label: t("zakat.payments.amount", currency: review.currency),
+              max: payment_status.remaining.to_d.to_s("F"), min: 0, step: "any", inputmode: "decimal", dir: "ltr", required: true %>
+            <%= form.date_field :paid_on, label: t("zakat.payments.date"), max: Date.current.iso8601, required: true %>
+          </div>
+          <div class="flex justify-end">
+            <%= render DS::Button.new(text: t("zakat.payments.record"), type: :submit, data: { turbo_submits_with: t("zakat.payments.recording") }) %>
+          </div>
+        <% end %>
+      <% end %>
+    <% elsif payment.errors.any? %>
+      <%= render DS::Alert.new(variant: :warning, message: payment.errors.full_messages.to_sentence) %>
+    <% end %>
+  <% end %>
+<% end %>

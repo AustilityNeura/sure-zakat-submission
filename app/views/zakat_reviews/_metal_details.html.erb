@@ -1,0 +1,22 @@
+<%# locals: (line:, lot:, date:) %>
+<div class="grid min-w-0 gap-3 sm:grid-cols-2" data-controller="zakat-assets">
+  <%= line.select :metal, zakat_options(ZakatReview::MetalLots::METALS, "metals"),
+    { include_blank: true, selected: lot["metal"], label: t("zakat.coverage.metal") } %>
+  <%= line.number_field :weight, label: t("zakat.registration.weight_grams"), value: lot["weight"], min: 0, step: "any" %>
+  <%= line.number_field :purity, label: t("zakat.coverage.purity"), value: lot["purity"], min: 0, step: "any" %>
+  <%= line.select :purity_unit, zakat_options(%w[karat percent fineness], "purity_units"),
+    { selected: lot["purity_unit"] || (lot["metal"] == "gold" ? "karat" : "percent"), label: t("zakat.coverage.purity_unit") } %>
+  <%= line.select :purpose, zakat_options(ZakatReview::MetalLots::PURPOSES, "metal_purposes"),
+    { include_blank: true, selected: lot["purpose"], label: t("zakat.treatment") },
+    data: { zakat_assets_target: "kind", action: "change->zakat-assets#update" } %>
+  <%= line.number_field :share, label: t("zakat.share"), value: lot["share"], min: 0, max: 100, step: "any" %>
+  <fieldset class="contents" data-zakat-assets-target="fields" data-kinds="savings trade review"
+    <%= "hidden disabled" unless lot["purpose"].in?(%w[savings trade review]) %>>
+    <%= line.date_field :acquired_on, label: t("zakat.coverage.acquired_on"), value: lot["acquired_on"], max: date.iso8601 %>
+    <%= line.select :acquisition_method, zakat_options(ZakatReview::MetalLots::METHODS, "methods"),
+      { include_blank: true, selected: lot["acquisition_method"], label: t("zakat.coverage.acquisition_method") } %>
+  </fieldset>
+  <%= render DS::Disclosure.new(title: t("zakat.registration.advanced"), class: "sm:col-span-2") do %>
+    <%= line.text_area :disposals, label: t("zakat.coverage.disposals"), value: lot["disposals"], rows: 2, dir: "ltr", maxlength: 12000 %>
+  <% end %>
+</div>

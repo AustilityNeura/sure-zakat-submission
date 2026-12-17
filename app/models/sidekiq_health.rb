@@ -62,15 +62,20 @@ class SidekiqHealth
     # load. Cache misses still pay the full Sidekiq query, but only once
     # per TTL window across the whole process.
     def current
-      Rails.cache.fetch(CACHE_KEY, expires_in: CACHE_TTL) { new }
+      health_cache.fetch(CACHE_KEY, expires_in: CACHE_TTL) { new }
     end
 
     # Forces the next `current` call to re-query Redis. Useful from the
     # admin page so an operator who just restarted the worker sees the
     # new state immediately.
     def expire_cache!
-      Rails.cache.delete(CACHE_KEY)
+      health_cache.delete(CACHE_KEY)
     end
+
+    private
+      def health_cache
+        Rails.configuration.x.local_preview.health_cache || Rails.cache
+      end
   end
 
   def initialize

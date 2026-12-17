@@ -4,3 +4,4 @@
 <% else %>
   <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
 <% end %>
+<%= render "layouts/shared/arabic_font" if I18n.locale == :ar %>

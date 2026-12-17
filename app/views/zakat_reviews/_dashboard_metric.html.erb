@@ -1,0 +1,16 @@
+<%= render DS::Card.new(class: "min-w-0 gap-2") do %>
+  <dt class="flex items-center gap-2 font-semibold text-primary">
+    <%= icon icon_name, size: "md", class: "shrink-0 text-secondary" %>
+    <%= label %>
+  </dt>
+  <dd class="space-y-1">
+    <p class="wrap-anywhere font-bold text-primary <%= amount ? "text-2xl tabular-nums privacy-sensitive" : "text-lg" %>">
+      <bdi><%= amount ? zakat_money(amount, @dashboard.currency) : t("zakat.dashboard.unavailable") %></bdi>
+    </p>
+    <% if local_assigns[:nisab_indicator] %>
+      <%= render "nisab_indicator", progress: @dashboard.nisab_progress %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= note %></p>
+    <% end %>
+  </dd>
+<% end %>

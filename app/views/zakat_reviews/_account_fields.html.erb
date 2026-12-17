@@ -1,12 +1,25 @@
 <div class="space-y-3" data-controller="zakat-assets">
+  <% workspace = local_assigns[:workspace] %>
   <% selected = input["kind"] || ("debt" if ZakatReview::ASSET_TREATMENTS[account.accountable_type] == ["debt"]) %>
-  <%= render DS::Select.new(form: line, method: :kind, items: zakat_select_items(zakat_kinds(account).reject { |_, value| value.blank? }), selected: selected,
+  <% kinds = zakat_kinds(account).reject { |_, value| value.blank? } %>
+  <% kinds << [t("zakat.review_workspace.states.excluded"), "excluded"] if workspace %>
+  <%= render DS::Select.new(form: line, method: :kind, items: zakat_select_items(kinds), selected: selected,
     label: t("zakat.treatment"), placeholder: t("zakat.journey.choose"), scoped_ids: true,
     html_options: { data: { zakat_kind: true, zakat_assets_target: "kind", action: "change->zakat-assets#update" } }) %>
   <fieldset class="grid min-w-0 gap-3 sm:grid-cols-2" data-zakat-assets-target="fields" data-kinds="cash rent trade receivable home rental personal operational disposed">
-    <%= line.number_field :share, label: t("zakat.share"), value: input["share"] || (100 if account.owner_id == Current.user.id), step: "any", min: 0, max: 100 %>
+    <% if workspace %>
+      <% ownership = input["share"].present? ? (input["share"].to_d == 100 ? "sole" : "shared") : nil %>
+      <%= line.select :ownership_choice, %w[sole shared].map { |option| [t("zakat.review_workspace.ownership.#{option}"), option] },
+        { selected: ownership, include_blank: t("zakat.journey.choose"), label: t("zakat.review_workspace.ownership.question") },
+        data: { zakat_assets_target: "ownership", action: "change->zakat-assets#update" } %>
+      <fieldset data-zakat-assets-target="share" <%= "hidden" unless ownership == "shared" %>>
+        <%= line.number_field :share, label: t("zakat.share"), value: (input["share"] if ownership == "shared"), step: "any", min: 0, max: 100 %>
+      </fieldset>
+    <% else %>
+      <%= line.number_field :share, label: t("zakat.share"), value: input["share"] || (100 if account.owner_id == Current.user.id), step: "any", min: 0, max: 100 %>
+    <% end %>
     <div class="flex items-start gap-3">
-      <%= line.toggle :ownership_changed, checked: input["ownership_changed"] == "1" %>
+        <%= line.toggle :ownership_changed, checked: input["ownership_changed"] == "1" %>
       <%= line.label :ownership_changed, t("zakat.hawl.ownership_changed"), class: "text-sm" %>
     </div>
   </fieldset>
@@ -27,7 +40,7 @@
         <p class="mb-3 text-sm text-secondary"><%= t("zakat.coverage.capital_help") %></p>
         <div class="grid min-w-0 gap-3 sm:grid-cols-2">
           <%= line.date_field :acquired_on, label: t("zakat.coverage.acquired_on"), value: input["acquired_on"],
-            placeholder: (account.opening_anchor_date&.iso8601 unless account.investment?), max: @date.iso8601, data: { zakat_evidence_date: true } %>
+            placeholder: (account.opening_anchor_date&.iso8601 unless account.investment? || workspace), max: @date.iso8601, data: { zakat_evidence_date: true } %>
           <%= line.select :acquisition_method, zakat_options(%w[purchase gift inheritance exchange trade_receivable], "methods"),
             { include_blank: true, selected: input["acquisition_method"], label: t("zakat.coverage.acquisition_method") } %>
           <%= line.select :capital_origin, zakat_options(%w[new carried], "origins"),

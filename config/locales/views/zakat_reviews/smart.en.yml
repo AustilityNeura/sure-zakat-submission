@@ -1,0 +1,51 @@
+en:
+  zakat:
+    registration:
+      title: Zakat purpose
+      help: Save what this asset is used for and the date that purpose took effect. Sure reuses these details in your future reviews.
+      saved_from: Current details apply from %{date}.
+      invalid: Choose a supported Zakat purpose and a valid effective date.
+      weight_grams: Weight in grams
+      advanced: Advanced details
+    smart:
+      title: Calculate my Zakat
+      progress: Review progress
+      stages:
+        discover: Your assets for this date
+        issues: Complete missing information
+        metals: Add physical gold or silver
+        result: Your Zakat estimate
+      found:
+        one: Sure found one account or asset for this date.
+        other: Sure found %{count} accounts and assets for this date.
+      ownership: Does all of %{account} belong to you?
+      owners:
+        sole: Yes, entirely mine
+        shared: Only part of it
+        none: No, none of it
+      back: Back
+      continue: Continue
+      review_later: Review later
+      see_estimate: See estimate
+      continue_review: Review missing details
+      add_metals: Add unregistered gold or silver
+      save: Save review
+      details: Calculation details and sources
+      discard: Close this review and discard unsaved answers?
+      open_asset: Open asset records
+      open_workspace: Open the advanced review
+      metal_investment: Precious-metal investment. Confirm how it is held before treating it as physical gold or silver.
+      assessed: Assessed zakatable wealth
+      hawl:
+        review: Needs further review
+        mixed: Complete for some holdings
+        mature: Completed for the assessed wealth
+        pending: Hawl is still in progress
+        none: No completed Hawl identified
+      unresolved:
+        one: One detail still needs review
+        other: "%{count} details still need review"
+      estimate:
+        ready: Estimate ready for confirmation
+        subtotal: Provisional subtotal for reviewed wealth
+        missing: More information is needed for an estimate

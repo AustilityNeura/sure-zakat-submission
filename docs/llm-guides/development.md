@@ -36,6 +36,30 @@ Lookbook is mounted at `/design-system` outside production; see
 [`config/routes.rb`](../../config/routes.rb). Letter Opener supports development
 email previews. Use Docker/devcontainers where useful for consistent environments.
 
+## Local preview on Windows
+
+With Docker Desktop running, launch the preview from PowerShell:
+
+```powershell
+.\bin\dev-local.ps1 -Prepare
+```
+
+Use `-Prepare` on the first run and when you explicitly want to prepare the
+preview database for new migrations. On later runs use `.\bin\dev-local.ps1`.
+Open `http://localhost:5173` once Vite and Rails are ready. Set `SURE_DEV_PORT`
+before launching if that port is in use.
+
+The preview uses a dedicated Compose project and database. Compose Watch syncs
+edits to the container, where Vite updates CSS and refreshes pages after changes
+to Rails templates, Ruby, Stimulus or translations. Gem and npm manifest changes
+rebuild the development image. Ctrl+C stops the preview while retaining local
+data. The preview leaves Selenium out and starts Sidekiq so sync jobs can run.
+
+On other platforms, the same launch command is
+`docker compose -f compose.dev.yml up --build --watch`.
+To explicitly prepare that database, run
+`docker compose -f compose.dev.yml run --rm --build app bundle exec bin/rails db:prepare`.
+
 ## Live frontend preview with Vite
 
 Run `npm ci` once (Node 20.19+ or 22.12+), then `npm run dev`. Open

@@ -1,6 +1,57 @@
 module ZakatReviewsHelper
   ZAKAT_HISTORY_FIELDS = %w[opening_lots acquisition_dates spending_sources income_treatments].freeze
 
+  def zakat_smart_hawl_status(workspace, values)
+    return :review if values.empty? || !workspace.complete? || values[:unresolved]&.positive?
+    return :mixed if values[:mature].positive? && values[:pending].positive?
+    return :mature if values[:mature].positive?
+    return :pending if values[:pending].positive?
+
+    :none
+  end
+
+  def zakat_workspace_tone(state)
+    return :success if state.in?(%i[included exempt])
+    return :info if state == :pending
+    return :neutral if state == :excluded
+
+    :warning
+  end
+
+  def zakat_portion_name(portion)
+    return portion.name if portion.name.present? && portion.account
+    return t("zakat.sections.#{portion.name}") if portion.name.in?(%w[gold silver])
+
+    portion.name.presence || portion.account
+  end
+
+  def zakat_portion_tone(portion, date)
+    case portion.status
+    when :mature then :success
+    when :pending then portion.matures_on && portion.matures_on <= date + 60 ? :warning : :info
+    when :review then :warning
+    else :neutral
+    end
+  end
+
+  def zakat_days_remaining(day, date)
+    t("zakat.dashboard.days", count: [ (day - date).to_i, 0 ].max)
+  end
+
+  def zakat_nisab_gap(amount, currency)
+    precision = Money::Currency.new(currency).default_precision
+    if amount.positive? && amount.round(precision).zero?
+      return t("zakat.dashboard.nisab_indicator.less_than", amount: zakat_money(amount.ceil(precision), currency))
+    end
+
+    zakat_money(amount, currency)
+  end
+
+  def zakat_hijri_date(date)
+    year, month, day = ZakatReview::HawlCalendar.hijri_date(date)
+    t("zakat.dashboard.hijri_date", year: year, month: month, day: day)
+  end
+
   def zakat_history_available?(account, input, hawl)
     input["kind"].in?(%w[cash rent]) && (hawl&.rows&.key?(account.id) || input.values_at(*ZAKAT_HISTORY_FIELDS).any?(&:present?))
   end
