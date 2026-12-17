@@ -61,8 +61,8 @@ With Docker Desktop running, start the preview from PowerShell:
 The `-Prepare` flag sets up the local database on the first run. Open
 [Sure on localhost](http://localhost:5173). Use `.\bin\dev-local.ps1` for later
 runs. In **Settings → Preferences**, enable **Preview Features** to
-show Zakat in the sidebar. See the [local development guide](docs/llm-guides/development.md#local-preview-on-windows)
-for setup details.
+show Zakat in the sidebar. See [Test Sure locally](LOCAL_TESTING.md) for the
+sample data and browser walkthrough.
 
 **What we verified.** We started the full local stack, checked the Zakat route
 and database table, and confirmed that a temporary template edit reached Rails
